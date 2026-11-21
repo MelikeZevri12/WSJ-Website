@@ -272,6 +272,28 @@ test('unsubscribe: the link needs its signature, GET only asks, POST unsubscribe
   } finally { await s.close(); }
 });
 
+test('sandbox emails: only to the test addresses, marked [Sandbox], off without addresses, limited per hour', async () => {
+  const sent = [];
+  const s = await start(null, { mail: { host: 'x', from: 'no-reply@example.com' }, mailer: async (cfg, msg) => { sent.push(msg); }, sandboxTo: ['tester@example.com'], sandboxPerHour: 5 });
+  const off = await start(null, { mail: { host: 'x' }, mailer: async () => {}, sandboxTo: [] });
+  try {
+    assert.deepEqual((await s.call('GET', '/sandbox/email', null, null)).body, { on: true, to: ['tester@example.com'] });
+    const ok = await s.call('POST', '/sandbox/email', { subject: 'Pricing Question', html: '<p>Hi</p>', fromName: 'Sam D', replyTo: 'tester@example.com' }, null);
+    assert.equal(ok.status, 200);
+    assert.equal(sent[0].to, 'tester@example.com'); assert.equal(sent[0].subject, '[Sandbox] Pricing Question'); assert.equal(sent[0].replyTo, 'tester@example.com');
+    assert.match(sent[0].html, /practice only/);
+    assert.equal((await s.call('POST', '/sandbox/email', { to: 'someone-else@example.com', subject: 'x', text: 'y' }, null)).status, 400);
+    await s.call('POST', '/sandbox/email', { subject: 'x', text: 'y', replyTo: 'stranger@example.com' }, null);
+    assert.equal(sent[1].replyTo, '');   // a reply-to outside the test addresses is dropped
+    assert.equal((await s.call('POST', '/sandbox/email', { subject: '', text: '' }, null)).status, 400);
+    assert.equal((await off.call('POST', '/sandbox/email', { subject: 'x', text: 'y' }, null)).status, 503);
+    let last;
+    // 2 sent above + 3 more = the limit of 5, so the 4th try here is refused
+    for (let i = 0; i < 4; i++) last = await s.call('POST', '/sandbox/email', { subject: 'x', text: 'y' }, null);
+    assert.equal(last.status, 429);
+  } finally { await s.close(); await off.close(); }
+});
+
 test('a failed send is not marked, and missing mail settings give a clear message', async () => {
   const mailer = async () => { throw new Error('Mail server said: 550 no'); };
   const s = await start(null, { mail: { host: 'x' }, mailer });

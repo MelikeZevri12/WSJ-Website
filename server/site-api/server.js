@@ -208,12 +208,18 @@ function unsubPage(title, body, form) {
 <p style="font-size:14px;margin:22px 0 0;"><a href="${SITE_URL}" style="color:#708F53;font-weight:700;">worldschoolingjourneys.com</a></p></div></body></html>`;
 }
 
-function createServer({ dataDir, seedDir, secret, mail = mailConfig(), mailer = sendMail, preview = createPreview() }) {
+// Booking Request Sandbox (frontend/sandbox.html): the practice page may only email these addresses (SANDBOX_EMAIL_TO in .env,
+// comma separated, e.g. the owner's own test inbox). Empty = sandbox emails switched off.
+const sandboxAddresses = (env = process.env) => String(env.SANDBOX_EMAIL_TO || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+const SANDBOX_PER_HOUR = 60;
+
+function createServer({ dataDir, seedDir, secret, mail = mailConfig(), mailer = sendMail, preview = createPreview(), sandboxTo = sandboxAddresses(), sandboxPerHour = SANDBOX_PER_HOUR }) {
   const testimonials = createStore(dataDir, 'testimonials', seedDir && path.join(seedDir, 'testimonials.json'));
   const signups = createStore(dataDir, 'signups', null);
   const messages = createStore(dataDir, 'messages', null);
   // sign-ups per visitor in the last hour (kept in memory only)
   const recent = new Map();
+  const sandboxSent = new Map();   // sandbox emails per visitor in the last hour (memory only)
   function tooMany(req) {
     // Caddy passes the visitor's address in X-Forwarded-For (the last entry is the one Caddy saw)
     const ip = String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() || req.socket.remoteAddress || '?';
@@ -292,6 +298,29 @@ function createServer({ dataDir, seedDir, secret, mail = mailConfig(), mailer = 
       await new Promise((resolve) => { req.resume(); req.on('end', resolve); req.on('error', resolve); });   // the form / one-click body isn't needed
       await signups.change((rows) => { const r = rows.find((x) => x.id === id); if (!r || r.unsubscribedAt) return null; r.unsubscribedAt = new Date().toISOString(); return r; });
       return html(200, unsubPage('You’re unsubscribed', 'You won’t get any more Black Friday emails from us. Sorry to see you go!'));
+    }
+
+    // Booking Request Sandbox: practice emails ("[Sandbox]" in the subject), only ever to the SANDBOX_EMAIL_TO addresses.
+    // GET says whether it's on (and to which addresses, so the page can offer them); POST sends one email.
+    if (p === '/site-api/sandbox/email') {
+      if (req.method === 'GET') return send(res, 200, { on: !!(mail && sandboxTo.length), to: sandboxTo });
+      if (req.method !== 'POST') return send(res, 405, { message: 'Use POST.' });
+      if (!sandboxTo.length) return send(res, 503, { message: 'Sandbox emails are switched off (SANDBOX_EMAIL_TO is empty on the website server).' });
+      const ip = String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() || req.socket.remoteAddress || '?';
+      const hourAgo = Date.now() - 3600e3, times = (sandboxSent.get(ip) || []).filter((t) => t > hourAgo);
+      if (times.length >= sandboxPerHour) return send(res, 429, { message: `That's ${sandboxPerHour} sandbox emails this hour. Try again later.` });
+      const body = await readBody(req);
+      const to = String(body.to || sandboxTo[0]).trim().toLowerCase();
+      if (!sandboxTo.includes(to)) return send(res, 400, { message: 'The sandbox can only email the test addresses set on the website server.' });
+      const replyTo = sandboxTo.includes(String(body.replyTo || '').trim().toLowerCase()) ? String(body.replyTo).trim() : '';
+      const subject = clip(body.subject, 180), text = clip(body.text, 20000), html = String(body.html || '').slice(0, 150000);
+      if (!subject || (!text && !html)) return send(res, 400, { message: 'A sandbox email needs a subject and a message.' });
+      const note = 'Sent by the Booking Request Sandbox: practice only, not a real booking.';
+      times.push(Date.now()); sandboxSent.set(ip, times);
+      await paced(() => mailer(mail, { to, replyTo, fromName: clip(body.fromName, 80) || 'Booking Request Sandbox', subject: `[Sandbox] ${subject}`,
+        text: `${text || 'Open this email in an app that shows HTML.'}\n\n${note}`,
+        html: `${html || `<pre style="font-family:inherit;white-space:pre-wrap">${text.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</pre>`}<p style="font-size:12px;color:#8a8370;margin-top:24px">${note}</p>` }));
+      return send(res, 200, { ok: true, to });
     }
 
     if (p === '/site-api/testimonials' && req.method === 'GET') {

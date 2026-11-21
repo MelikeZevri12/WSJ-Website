@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Booking Request Sandbox</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Titillium+Web:wght@400;600;700&display=swap">
+<style>
+/* Layout: one top bar with four screens (Website, booking@ inbox, family's inbox, Cruise Team dashboard) that
+   pass requests and emails between each other, like the real flow. Worldschooling Journeys palette. */
+:root{
+  --bg:#f4f1e9; --surface:#fffdf7; --surface-2:#ebe6d9; --fg:#152230; --muted:#6d6552; --line:rgba(21,34,48,.16);
+  --green:#708F53; --green-strong:#2D3A22; --green-tint:#e7eedf; --green-line:#c4d4b4;
+  --blue:#2f7f8a; --blue-tint:#dcecee; --gold:#8a6414; --gold-tint:#f6ead0; --red:#c14a2f; --red-tint:#f6e1da;
+  --grey-tint:#ecebe7; --on-green:#fffdf7; --shadow:0 8px 28px rgba(21,34,48,.10);
+  --display:'Libre Baskerville', Georgia, 'Times New Roman', serif;
+  --body:'Titillium Web', 'Segoe UI', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0f1820; --surface:#16222d; --surface-2:#1d2c39; --fg:#ebe7dc; --muted:#a9a08c; --line:rgba(235,231,220,.16);
+  --green:#8fae70; --green-strong:#b9d19f; --green-tint:#223325; --green-line:#3c5634;
+  --blue:#6cb6c0; --blue-tint:#183238; --gold:#e2bb6a; --gold-tint:#33291a; --red:#e38a72; --red-tint:#3a2019;
+  --grey-tint:#26313b; --on-green:#0f1820; --shadow:0 8px 28px rgba(0,0,0,.35); color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0f1820; --surface:#16222d; --surface-2:#1d2c39; --fg:#ebe7dc; --muted:#a9a08c; --line:rgba(235,231,220,.16);
+  --green:#8fae70; --green-strong:#b9d19f; --green-tint:#223325; --green-line:#3c5634;
+  --blue:#6cb6c0; --blue-tint:#183238; --gold:#e2bb6a; --gold-tint:#33291a; --red:#e38a72; --red-tint:#3a2019;
+  --grey-tint:#26313b; --on-green:#0f1820; --shadow:0 8px 28px rgba(0,0,0,.35); color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:18px 60px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.top h1{font-size:22px}
+.sandbox-note{font-size:13px;color:var(--muted);max-width:60ch}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:8px 14px;font-weight:600;font-size:14px}
+.btn:hover{border-color:var(--green)}
+.btn-primary{background:var(--green);border-color:var(--green);color:var(--on-green)}
+.btn-primary:hover{background:var(--green-strong);border-color:var(--green-strong)}
+.btn-small{padding:5px 10px;font-size:13px}
+.btn-text{border:none;background:none;color:var(--green);font-weight:700;padding:0;text-decoration:underline;text-underline-offset:3px}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:18px}
+.tab{border:none;background:none;padding:10px 14px;font-weight:700;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap;display:flex;gap:8px;align-items:center}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--green)}
+.count{background:var(--red);color:var(--surface);font-size:11px;border-radius:10px;padding:0 7px;min-width:20px;text-align:center}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.label{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.hint{font-size:13px;color:var(--muted)}
+.pill{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;border-radius:20px;padding:2px 9px;white-space:nowrap;border:1px solid transparent}
+.p-requested{background:var(--gold-tint);color:var(--gold)}
+.p-noresp{background:var(--grey-tint);color:var(--muted)}
+.p-booked{background:var(--green-tint);color:var(--green);border-color:var(--green-line)}
+.p-cancel{background:var(--red-tint);color:var(--red)}
+.p-pricing{background:var(--blue-tint);color:var(--blue)}
+.p-details{background:var(--green-tint);color:var(--green)}
+.p-staff{background:var(--grey-tint);color:var(--muted)}
+.p-linked{background:var(--surface-2);color:var(--fg)}
+
+/* ---------- website ---------- */
+.site-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.site-bar select{padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface)}
+.cruise-hero{padding:22px 24px;border-radius:10px;background:linear-gradient(120deg, var(--blue), var(--green));color:#fffdf7}
+.cruise-hero h2{font-size:24px;margin:4px 0 6px}
+.cruise-hero .meta{opacity:.92}
+.site-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;margin-top:18px;align-items:start}
+.form-card{padding:22px}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.step-dot{font-size:12px;padding:2px 10px;border-radius:20px;background:var(--surface-2);color:var(--muted)}
+.step-dot.on{background:var(--green);color:var(--on-green)}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;min-width:0}
+.field label{font-weight:700;font-size:14px}
+.field input,.field select,.field textarea{padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface);width:100%}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.choice{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:9px;padding:12px;margin-bottom:10px;cursor:pointer}
+.choice:has(input:checked){border-color:var(--green);background:var(--green-tint)}
+.choice small{display:block;color:var(--muted)}
+.checks{display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px}
+.kids{display:flex;flex-wrap:wrap;gap:10px}
+.kids input{width:76px}
+.pax{border:1px solid var(--line);border-radius:9px;padding:12px;margin-bottom:10px}
+.form-nav{display:flex;justify-content:space-between;gap:10px;margin-top:14px}
+.err{color:var(--red);font-weight:600;font-size:13.5px;margin-top:8px}
+.review dl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 12px;margin:0}
+.review dt{color:var(--muted)}
+.price-box{padding:18px}
+.price-box .big{font-family:var(--display);font-size:26px;font-weight:700}
+.done{text-align:center;padding:40px 22px}
+
+/* ---------- inboxes ---------- */
+.mail{display:grid;grid-template-columns:320px minmax(0,1fr);min-height:520px;overflow:hidden}
+.mail-list{border-right:1px solid var(--line);overflow-y:auto;max-height:720px}
+.mail-item{display:block;width:100%;text-align:left;border:none;border-bottom:1px solid var(--line);background:none;padding:12px 14px}
+.mail-item[aria-current="true"]{background:var(--green-tint)}
+.mail-item .from{font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.mail-item.unread .from{font-weight:800}
+.mail-item.unread .from::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--blue);display:inline-block;margin-right:6px;align-self:center;flex:none}
+.mail-item .subj{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mail-item .time{font-size:12px;color:var(--muted);font-weight:400;flex:none}
+.mail-view{padding:18px;min-width:0;overflow-x:auto}
+.mail-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:12px}
+.mail-head .subj{font-family:var(--display);font-size:18px}
+.email{max-width:600px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fffdf7;color:#152230}
+.email-top{background:#708F53;color:#fffdf7;padding:16px 20px}
+.email-top .kind{font-size:12px;text-transform:uppercase;letter-spacing:.08em;opacity:.9}
+.email-top .who{font-family:var(--display);font-size:18px;margin-top:2px}
+.email-body{padding:18px 20px}
+.email-body table{border-collapse:collapse;width:100%;font-size:14px}
+.email-body td{padding:6px 8px;border-bottom:1px solid #e6e1d4;vertical-align:top}
+.email-body td:first-child{color:#6d6552;width:150px}
+.reply-btn{display:inline-block;background:#708F53;color:#fffdf7;border:none;border-radius:6px;padding:11px 26px;font-weight:700;margin:6px 0 16px}
+.plain{white-space:pre-wrap;max-width:62ch}
+.fake-link{color:var(--blue);text-decoration:underline;background:none;border:none;padding:0;font:inherit;text-align:left;word-break:break-all}
+.compose{margin-top:16px;padding:14px;border:1px dashed var(--line);border-radius:9px;max-width:600px}
+.compose textarea{min-height:170px}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+
+/* ---------- dashboard ---------- */
+.dash-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.filters{display:flex;flex-wrap:wrap;gap:6px}
+.filter{border:1px solid var(--line);background:var(--surface);border-radius:20px;padding:5px 12px;font-size:13px;font-weight:600}
+.filter[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.table-wrap{overflow-x:auto}
+table.req{width:100%;border-collapse:collapse;min-width:720px}
+table.req th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line)}
+table.req td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+table.req tr.row{cursor:pointer}
+table.req tr.row:hover td{background:var(--surface-2)}
+table.req tr.row.is-new td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
+.name{font-weight:700}
+.sub{font-size:12.5px;color:var(--muted)}
+.drawer-back{position:fixed;inset:0;background:rgba(10,16,22,.45);display:flex;justify-content:flex-end;z-index:20}
+.drawer{background:var(--surface);width:min(560px,100%);height:100%;overflow-y:auto;padding:22px;padding-top:calc(22px + env(safe-area-inset-top, 0px));padding-bottom:calc(22px + env(safe-area-inset-bottom, 0px));padding-right:max(22px, env(safe-area-inset-right, 0px));box-shadow:var(--shadow)}
+.drawer h3{font-size:20px}
+.kv{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 12px;font-size:14px;margin:8px 0 14px}
+.kv span:nth-child(odd){color:var(--muted)}
+.section{margin-top:18px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.linkbox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--surface-2);border-radius:8px;padding:10px;margin-top:8px;font-size:13px;word-break:break-all}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom, 0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:9px;box-shadow:var(--shadow);z-index:30;display:flex;gap:12px;align-items:center;max-width:calc(100% - 32px)}
+.toast .btn-text{color:var(--bg)}
+@media (max-width:860px){
+  .site-grid{grid-template-columns:1fr}
+  .mail{grid-template-columns:1fr}
+  .mail-list{border-right:none;border-bottom:1px solid var(--line);max-height:260px}
+}
+@media (max-width:520px){ .grid2{grid-template-columns:1fr} .kv,.review dl{grid-template-columns:1fr} }
+@media (prefers-reduced-motion: reduce){ *{transition:none!important;animation:none!important} }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Booking Request Sandbox</h1>
+      <div class="sandbox-note">Practice copy of how booking requests flow today. Made-up families only, never connected to the real dashboard or the real booking@ inbox. It remembers where you left off in this browser; &ldquo;Start over&rdquo; resets it.</div>
+      <div class="sandbox-note" id="mailStatus" style="margin-top:4px"></div>
+    </div>
+    <button type="button" class="btn" id="resetBtn">Start over</button>
+  </header>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+  <main id="screen"></main>
+</div>
+<div id="overlay"></div>
+<div id="toastHost"></div>
+
+<script>
+(() => {
+// ---------- made-up data ----------
+const CRUISES = [
+  { code: 'NC-09JAN2027-MIA-MIA', name: 'Teen Caribbean Miami Roundtrip', ship: 'Norwegian Getaway', date: '2027-01-09', nights: 7, from: 1290 },
+  { code: 'PC-30APR2027-VAN-SEA', name: 'Alaska Vancouver to Seattle', ship: 'Royal Princess', date: '2027-04-30', nights: 10, from: 1640 },
+  { code: 'PC-11APR2027-BAR-ROM', name: 'Mediterranean Barcelona to Rome', ship: 'Sun Princess', date: '2027-04-11', nights: 12, from: 2180 },
+  { code: 'PC-23APR2027-TOK2-VAN', name: 'Transpacific Tokyo to Vancouver', ship: 'Crown Princess', date: '2027-04-23', nights: 18, from: 2890 },
+];
+const CABINS = ['Interior', 'Ocean View', 'Balcony', 'Mini Suite'];
+const HEAR = ['Instagram', 'Facebook', 'Google Search', 'Family/Friend Referral', 'Previous Customer', 'WhatsApp', 'Email Newsletter', 'Other'];
+const COUNTRIES = ['United States', 'Canada', 'United Kingdom', 'Australia', 'Germany', 'Mexico', 'Romania', 'Other'];
+const cruise = (code) => CRUISES.find((c) => c.code === code);
+const token = () => Array.from({ length: 24 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');
+const hoursAgo = (h) => new Date(Date.now() - h * 3600e3).toISOString();
+let seq = 100;
+const nextId = () => 'r' + (++seq);
+
+function seed(){
+  const S = { requests: [], booking: [], family: [], dashSeen: new Set(), tab: 'website',
+    site: { cruise: CRUISES[0].code, mode: 'page', step: 0, form: blankForm(), detailsFor: null, sent: null },
+    mailSel: { booking: null, family: null }, dashFilter: 'open', drawer: null, compose: null };
+  const add = (r, mail) => { S.requests.push(r); if (mail) S.booking.push(noticeEmail(r, r.detailsAddedAt ? 'details' : r.requestType, r.createdAt, true)); };
+  add({ id: nextId(), cruises: ['PC-30APR2027-VAN-SEA'], source: 'website', requestType: 'pricing', status: 'received', createdAt: hoursAgo(3),
+    lead: { first: 'Maya', last: 'Okafor', email: 'maya.okafor@example.com', phone: '+1 512 555 0142', contact: 'WhatsApp', dob: '1986-03-14', gender: 'Female', citizenship: 'United States' },
+    travelers: 4, kidAges: [7, 11], passengers: [], cabins: ['Balcony'], hear: 'Instagram', comments: 'Is there a family rate for the 7-year-old?', token: token() }, true);
+  add({ id: nextId(), cruises: ['NC-09JAN2027-MIA-MIA'], source: 'website', requestType: 'book', status: 'received', createdAt: hoursAgo(20),
+    lead: { first: 'Daniel', last: 'Reyes', email: 'dreyes@example.com', phone: '+1 305 555 0199', contact: 'Email', dob: '1979-11-02', gender: 'Male', citizenship: 'United States' },
+    travelers: 3, kidAges: [15], passengers: [{ name: 'Lucia Reyes', dob: '1981-05-20', gender: 'Female', citizenship: 'Mexico' }, { name: 'Mateo Reyes', dob: '2011-08-09', gender: 'Male', citizenship: 'United States' }],
+    cabins: ['Ocean View'], hear: 'Previous Customer', comments: '', token: token() }, true);
+  add({ id: nextId(), cruises: ['PC-11APR2027-BAR-ROM'], source: 'website', requestType: 'book', status: 'received', createdAt: hoursAgo(46),
+    lead: { first: 'Hannah', last: 'Lindqvist', email: 'hannah.l@example.com', phone: '', contact: 'Email', dob: '1990-01-30', gender: 'Female', citizenship: 'Canada' },
+    travelers: 2, kidAges: [9], passengers: [{ name: 'Elsa Lindqvist', dob: '2017-06-12', gender: 'Female', citizenship: 'Canada' }],
+    cabins: ['Interior', 'Ocean View'], hear: 'Google Search', comments: 'Can we get connecting cabins with another family we know?', token: token(), detailsAddedAt: hoursAgo(30) }, true);
+  add({ id: nextId(), cruises: ['PC-23APR2027-TOK2-VAN', 'PC-30APR2027-VAN-SEA'], group: 'g1', source: 'website', requestType: 'pricing', status: 'no_response', createdAt: hoursAgo(24 * 9),
+    lead: { first: 'Priya', last: 'Natarajan', email: 'priya.n@example.com', phone: '+44 7700 900123', contact: 'Text', dob: '1984-09-18', gender: 'Female', citizenship: 'United Kingdom' },
+    travelers: 4, kidAges: [6, 10], passengers: [], cabins: ['Balcony'], hear: 'Facebook', comments: 'Interested in both cruises back to back.', token: token() }, true);
+  add({ id: nextId(), cruises: ['NC-09JAN2027-MIA-MIA'], source: 'website', requestType: 'book', status: 'booked', bookingNumber: '48213977', createdAt: hoursAgo(24 * 16),
+    lead: { first: 'Tom', last: 'Becker', email: 'tbecker@example.com', phone: '+49 151 2345678', contact: 'WhatsApp', dob: '1977-04-04', gender: 'Male', citizenship: 'Germany' },
+    travelers: 2, kidAges: [14], passengers: [{ name: 'Jonas Becker', dob: '2012-02-17', gender: 'Male', citizenship: 'Germany' }],
+    cabins: ['Interior'], hear: 'Email Newsletter', comments: '', token: token() }, false);
+  add({ id: nextId(), cruises: ['PC-11APR2027-BAR-ROM'], source: 'staff', requestType: null, status: 'booked', bookingNumber: '47710233', createdAt: hoursAgo(24 * 30),
+    lead: { first: 'Grace', last: 'Whitfield', email: 'grace.w@example.com', phone: '', contact: '', dob: '1982-07-07', gender: 'Female', citizenship: 'Australia' },
+    travelers: 2, kidAges: [], passengers: [{ name: 'Oliver Whitfield', dob: '1980-12-01', gender: 'Male', citizenship: 'Australia' }], cabins: [], hear: '', comments: '', notes: 'Added by the team from a phone call.' }, false);
+  S.booking.sort((a, b) => b.time.localeCompare(a.time));
+  S.booking.forEach((m, i) => { m.read = i > 1; });
+  S.requests.forEach((r) => { if (r.status !== 'received' || hoursAgo(10) > r.createdAt) S.dashSeen.add(r.id); });
+  return S;
+}
+function blankForm(){ return { need: '', travelers: '', kids: '', kidAges: [], first: '', last: '', email: '', phone: '', contact: '', dob: '', gender: '', citizenship: '', detailsNow: '', passengers: [], cabins: [], hear: '', comments: '' }; }
+let S; // filled by seed() at the bottom, once every helper below exists
+
+// ---------- helpers ----------
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtDate = (iso) => iso ? new Date(iso.length === 10 ? iso + 'T00:00:00Z' : iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: iso.length === 10 ? 'UTC' : undefined }) : '';
+const fmtTime = (iso) => { const d = new Date(iso), h = (Date.now() - d) / 3600e3; return h < 24 ? d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : fmtDate(iso); };
+const fullName = (r) => `${r.lead.first} ${r.lead.last}`;
+// In the sandbox the family's link brings you back to this page (the real one is worldschoolingjourneys.com/<CODE>?details=<code>)
+const linkFor = (r) => `worldschoolingjourneys.com/sandbox#details-${r.token}`;
+const needsDetails = (r) => r.requestType === 'pricing' && !r.detailsAddedAt && r.passengers.length < r.travelers - 1;
+const cruiseLine = (codes) => codes.map((c) => { const x = cruise(c); return `${x.name} · ${fmtDate(x.date)}`; }).join(' + ');
+function travelersText(r){ const kids = r.kidAges.length; return `${r.travelers} (${r.travelers - kids} adult${r.travelers - kids === 1 ? '' : 's'}, ${kids} kid${kids === 1 ? '' : 's'})`; }
+
+function noticeEmail(r, kind, time, read){
+  const KIND = { book: ['Ready to Book', 'Ready to book'], pricing: ['Pricing Question', 'Pricing & availability question'], details: ['Ready to Book (Details Added)', 'Passenger details added, ready to book'] }[kind];
+  return { id: 'm' + (++seq), box: 'booking', requestId: r.id, kind, time: time || new Date().toISOString(), read: !!read,
+    fromName: fullName(r), subject: `${KIND[0]}: ${cruise(r.cruises[0]).name}${r.cruises.length > 1 ? ' + ' + (r.cruises.length - 1) + ' more' : ''} - ${fullName(r)}`, banner: KIND[1] };
+}
+function toast(msg, goTab){
+  const host = document.getElementById('toastHost');
+  host.innerHTML = `<div class="toast" role="status"><span>${esc(msg)}</span>${goTab ? `<button type="button" class="btn-text" data-go="${goTab}">Open</button>` : ''}</div>`;
+  clearTimeout(toast.t); toast.t = setTimeout(() => { host.innerHTML = ''; }, 5000);
+}
+
+// ---------- real emails (the website server sends them, only to the test addresses it allows) ----------
+const SITE = 'https://worldschoolingjourneys.com';
+let MAIL = { on: false, to: [] };
+async function checkMail(){
+  const el = document.getElementById('mailStatus');
+  try {
+    const res = await fetch('/site-api/sandbox/email');
+    if (res.ok) MAIL = await res.json();
+  } catch (err) { /* opened as a file, or the server is unreachable */ }
+  el.innerHTML = MAIL.on
+    ? `Real test emails are on: booking@ emails go to <strong>${esc(MAIL.to[0])}</strong>${MAIL.to.length > 1 ? ` (also allowed as a family: ${esc(MAIL.to.slice(1).join(', '))})` : ''}. Use that address as the family’s email to get the replies too.`
+    : 'Real test emails are off here, so everything stays inside this page.';
+}
+async function sendEmail(msg, okText){
+  try {
+    const res = await fetch('/site-api/sandbox/email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(msg) });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.message || 'The email could not be sent.');
+    toast(okText || `Emailed to ${body.to}`);
+  } catch (err) { toast(`Email not sent: ${err.message}`); }
+}
+const plainToHtml = (t) => `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#152230">${esc(t).replace(/(worldschoolingjourneys\.com\/sandbox#details-[a-z0-9]+)/g, '<a href="https://$1" style="color:#2f7f8a">https://$1</a>').replace(/\n/g, '<br>')}</div>`;
+// the team's "new request" email, built like the real one (green header, Reply button, details table)
+function emailNotice(r, m){
+  if (!MAIL.on) return;
+  const replyBody = `Hi ${r.lead.first},\n\n\n${needsDetails(r) ? `\nOnce you're ready to book, fill out this form: https://${linkFor(r)}\n` : ''}\nWarmly,\nThe Worldschooling Journeys team`;
+  const mailto = `mailto:${encodeURIComponent(r.lead.email).replace(/%40/g, '@')}?subject=${encodeURIComponent('Re: ' + m.subject)}&body=${encodeURIComponent(replyBody)}`;
+  const rows = [['Cruise', cruiseLine(r.cruises)], ['Name', fullName(r)], ['Email', r.lead.email], ['Phone', r.lead.phone || '—'], ['Best way to reach', r.lead.contact || '—'],
+    ['Travelers', travelersText(r)], ['Kid ages', r.kidAges.join(', ') || 'No kids'], ['DOB', r.lead.dob || '—'], ['Gender', r.lead.gender || '—'], ['Citizenship', r.lead.citizenship || '—'],
+    ['Cabin choice', r.cabins.join(', ') || '—'], ['Heard about us', r.hear || '—']];
+  const td = 'padding:7px 8px;border-bottom:1px solid #e6e1d4;vertical-align:top;font-size:14px';
+  const html = `<div style="background:#f4f1e9;padding:20px 0;font-family:Arial,sans-serif;color:#152230"><div style="max-width:600px;margin:0 auto;background:#fffdf7;border-radius:8px;overflow:hidden;border:1px solid #e2ddd0">
+    <div style="background:#708F53;color:#fffdf7;padding:18px 22px"><div style="font-size:12px;text-transform:uppercase;letter-spacing:.08em">${esc(m.banner)}</div><div style="font-family:Georgia,serif;font-size:20px;margin-top:2px">${esc(fullName(r))}</div></div>
+    <div style="padding:20px 22px"><a href="${esc(mailto)}" style="display:inline-block;background:#708F53;color:#fffdf7;padding:13px 32px;border-radius:6px;font-weight:700;font-size:14px;text-decoration:none">Reply to ${esc(r.lead.first)}</a>
+    <table style="border-collapse:collapse;width:100%;margin-top:18px">${rows.map(([k, v]) => `<tr><td style="${td};color:#6d6552;width:150px">${k}</td><td style="${td}">${esc(v)}</td></tr>`).join('')}</table>
+    ${r.passengers.length ? `<p style="margin:16px 0 4px;font-weight:700">Other passengers</p><table style="border-collapse:collapse;width:100%">${r.passengers.map((p) => `<tr><td style="${td}">${esc(p.name)}</td><td style="${td}">${esc([p.dob, p.gender, p.citizenship].filter(Boolean).join(' · '))}</td></tr>`).join('')}</table>` : (r.travelers > 1 ? '<p style="color:#6d6552">Other passengers: not added yet.</p>' : '')}
+    ${r.comments ? `<p style="margin:16px 0 4px;font-weight:700">Comments</p><p style="margin:0">${esc(r.comments)}</p>` : ''}
+    <p style="margin:22px 0 0"><a href="${SITE}/sandbox#request-${r.id}" style="color:#2f7f8a;font-weight:700">Open it in the sandbox dashboard</a></p></div></div></div>`;
+  const text = `${m.banner}: ${fullName(r)}\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}${r.comments ? `\n\nComments: ${r.comments}` : ''}\n\nReply to: ${r.lead.email}`;
+  sendEmail({ subject: m.subject, html, text, fromName: `${fullName(r)} (sandbox)`, replyTo: r.lead.email }, `Emailed “${m.subject}” to ${MAIL.to[0]}`);
+}
+
+// ---------- remember the sandbox in this browser, so links in the emails come back to the same requests ----------
+const STORE = 'wsj-request-sandbox-v1';
+function save(){ try { localStorage.setItem(STORE, JSON.stringify({ ...S, dashSeen: [...S.dashSeen], drawer: null, compose: null, seq })); } catch (err) {} }
+function load(){
+  try { const o = JSON.parse(localStorage.getItem(STORE) || 'null'); if (o && Array.isArray(o.requests)) { seq = o.seq || seq; delete o.seq; o.dashSeen = new Set(o.dashSeen || []); return o; } } catch (err) {}
+  return null;
+}
+// sandbox#details-<code> = the family's link, sandbox#request-<id> = open that request in the dashboard
+function routeHash(){
+  const h = location.hash.slice(1); let m;
+  if (!h) return false;
+  try { history.replaceState(null, '', location.pathname); } catch (err) {}
+  if ((m = h.match(/^details-([a-z0-9]+)$/))) {
+    const r = S.requests.find((x) => x.token === m[1]);
+    if (r) { openDetails(r.id); return true; }
+    S.tab = 'website'; render(); toast('That link belongs to a sandbox in another browser. Open it in the browser where you sent the request.'); return true;
+  }
+  if ((m = h.match(/^request-(r\d+)$/)) && S.requests.some((x) => x.id === m[1])) { S.tab = 'dashboard'; S.drawer = m[1]; render(); return true; }
+  return false;
+}
+
+// ---------- tabs ----------
+function counts(){
+  return { booking: S.booking.filter((m) => !m.read).length, family: S.family.filter((m) => !m.read).length,
+    dashboard: S.requests.filter((r) => r.status === 'received' && !S.dashSeen.has(r.id)).length };
+}
+function renderTabs(){
+  const c = counts();
+  const T = [['website', 'Website (family)', 0], ['booking', 'booking@ inbox (team)', c.booking], ['family', 'Family’s inbox', c.family], ['dashboard', 'Cruise Team dashboard', c.dashboard]];
+  document.getElementById('tabs').innerHTML = T.map(([id, label, n]) =>
+    `<button type="button" class="tab" role="tab" id="tab-${id}" aria-selected="${S.tab === id}" data-go="${id}">${label}${n ? `<span class="count">${n}</span>` : ''}</button>`).join('');
+}
+function go(tab){ S.tab = tab; render(); window.scrollTo({ top: 0 }); }
+function render(){
+  renderTabs();
+  const el = document.getElementById('screen');
+  el.innerHTML = S.tab === 'website' ? renderWebsite() : S.tab === 'booking' ? renderInbox('booking') : S.tab === 'family' ? renderInbox('family') : renderDashboard();
+  renderDrawer();
+  save();
+}
+
+// ---------- website ----------
+const STEPS_BOOK = ['need', 'who', 'you', 'pax', 'cabin', 'review'];
+function stepsFor(f){ const s = ['need', 'who', 'you']; if (f.need === 'pricing') s.push('now'); if (f.need === 'book' || f.detailsNow === 'yes') s.push('pax'); s.push('cabin', 'review'); return s; }
+const STEP_NAME = { need: 'What do you need?', who: 'Who’s traveling?', you: 'Your details', now: 'Passenger details', pax: 'Other passengers', cabin: 'Cabin', review: 'Review' };
+
+function renderWebsite(){
+  const st = S.site;
+  if (st.mode === 'details') return renderDetailsForm();
+  const c = cruise(st.cruise);
+  const bar = `<div class="site-bar"><span class="hint">Pretend the family is on this cruise page:</span>
+    <select id="siteCruise" aria-label="Cruise page">${CRUISES.map((x) => `<option value="${x.code}" ${x.code === st.cruise ? 'selected' : ''}>${esc(x.name)} · ${fmtDate(x.date)}</option>`).join('')}</select></div>`;
+  const hero = `<div class="cruise-hero"><div class="label" style="color:inherit;opacity:.85">Community-Led Cruise</div><h2>${esc(c.name)}</h2>
+    <div class="meta">${esc(c.ship)} · ${fmtDate(c.date)} · ${c.nights} nights · <span style="font-family:ui-monospace,monospace;font-size:13px">${c.code}</span></div></div>`;
+  let main;
+  if (st.mode === 'page') main = `<div class="card form-card"><h3 style="font-size:19px">Ready to join this cruise?</h3>
+      <p class="hint">On the real page this opens the booking window. Fill it in as a family would; the request then shows up in the booking@ inbox and the dashboard.</p>
+      <div class="actions"><button type="button" class="btn btn-primary" data-act="openForm">Book Your Spot</button>
+      <button type="button" class="btn" data-act="openFormFilled">Book Your Spot (filled with an example family)</button></div></div>`;
+  else if (st.mode === 'sent') main = `<div class="card done"><h3>Thanks, we’ve got it!</h3>
+      <p class="hint">${st.sent === 'pricing' ? 'Your question is in. Our team will get back to you with current prices and availability.' : 'Your booking request is in. Our team will follow up within 24–48 hours.'}</p>
+      <div class="actions" style="justify-content:center"><button type="button" class="btn" data-go="booking">See the email the team got</button><button type="button" class="btn" data-go="dashboard">See it in the dashboard</button><button type="button" class="btn-text" data-act="newForm">Send another one</button></div></div>`;
+  else main = renderBookingForm();
+  return bar + hero + `<div class="site-grid"><div>${main}</div>
+    <aside class="card price-box"><div class="label">Starting from</div><div class="big">$${c.from.toLocaleString('en-US')} <span class="hint" style="font-family:var(--body);font-size:14px;font-weight:400">/ person</span></div>
+    <p class="hint">Interior cabin, 4 guests. The real page has the full cabin and party-size picker here.</p></aside></div>`;
+}
+
+function renderBookingForm(){
+  const st = S.site, f = st.form, steps = stepsFor(f), cur = steps[Math.min(st.step, steps.length - 1)];
+  const dots = `<div class="steps">${steps.map((s, i) => `<span class="step-dot ${i === st.step ? 'on' : ''}">${i + 1}. ${STEP_NAME[s]}</span>`).join('')}</div>`;
+  let body = '';
+  if (cur === 'need') body = `<label class="choice"><input type="radio" name="need" value="book" ${f.need === 'book' ? 'checked' : ''}><span><strong>Book my spot now</strong><small>We’ll hold a cabin for your family. Everyone’s details are needed.</small></span></label>
+    <label class="choice"><input type="radio" name="need" value="pricing" ${f.need === 'pricing' ? 'checked' : ''}><span><strong>Ask about pricing &amp; availability</strong><small>Get current prices and cabins for your family. Just tell us who’s coming.</small></span></label>`;
+  if (cur === 'who') body = `<div class="grid2"><div class="field"><label for="fTravelers">Number of travelers, including you</label><input id="fTravelers" type="number" min="1" max="15" data-f="travelers" value="${esc(f.travelers)}"></div>
+    <div class="field"><label for="fKids">How many are kids (under 18)?</label><input id="fKids" type="number" min="0" data-f="kids" value="${esc(f.kids)}"></div></div>
+    ${+f.kids > 0 ? `<div class="field"><label>Kids’ ages</label><div class="kids">${Array.from({ length: +f.kids }, (_, i) => `<input type="number" min="0" max="17" aria-label="Kid ${i + 1} age" placeholder="Kid ${i + 1}" data-kid="${i}" value="${esc(f.kidAges[i] ?? '')}">`).join('')}</div></div>` : ''}`;
+  if (cur === 'you') body = `<div class="grid2">
+      ${fld('fFirst', 'First name', 'first')}${fld('fLast', 'Last name', 'last')}${fld('fEmail', 'Email', 'email', 'email')}${fld('fPhone', 'Phone', 'phone', 'tel')}
+      ${sel('fContact', 'Best way to reach you?', 'contact', ['Email', 'Text', 'Call', 'WhatsApp'])}${fld('fDob', 'Date of birth', 'dob', 'date')}
+      ${sel('fGender', 'Gender', 'gender', ['Female', 'Male', 'Prefer not to say', 'Other'])}${sel('fCit', 'Citizenship', 'citizenship', COUNTRIES)}</div>`;
+  if (cur === 'now') body = `<p>Do you want to add the other passengers’ details now?</p>
+    <label class="choice"><input type="radio" name="detailsNow" value="yes" ${f.detailsNow === 'yes' ? 'checked' : ''}><span><strong>Yes, add them now</strong><small>Everyone’s name, date of birth, gender and citizenship.</small></span></label>
+    <label class="choice"><input type="radio" name="detailsNow" value="no" ${f.detailsNow === 'no' ? 'checked' : ''}><span><strong>Later, once we’re ready to book</strong><small>We’ll send you a link to add them.</small></span></label>`;
+  if (cur === 'pax') { const n = Math.max(0, (+f.travelers || 1) - 1); while (f.passengers.length < n) f.passengers.push({ name: '', dob: '', gender: '', citizenship: '' }); f.passengers.length = n;
+    body = n ? f.passengers.map((p, i) => `<div class="pax"><div class="label">Passenger ${i + 2} of ${n + 1}</div><div class="grid2">
+      <div class="field"><label for="pN${i}">Full name</label><input id="pN${i}" data-p="${i}" data-pf="name" value="${esc(p.name)}"></div>
+      <div class="field"><label for="pD${i}">Date of birth</label><input id="pD${i}" type="date" data-p="${i}" data-pf="dob" value="${esc(p.dob)}"></div>
+      <div class="field"><label for="pG${i}">Gender</label><select id="pG${i}" data-p="${i}" data-pf="gender">${opts(['Female', 'Male', 'Prefer not to say', 'Other'], p.gender)}</select></div>
+      <div class="field"><label for="pC${i}">Citizenship</label><select id="pC${i}" data-p="${i}" data-pf="citizenship">${opts(COUNTRIES, p.citizenship)}</select></div></div></div>`).join('') : '<p class="hint">Just you on this booking, nothing to add here.</p>'; }
+  if (cur === 'cabin') body = `<div class="field"><label>Which cabin would you like to book?</label><div class="checks">${CABINS.map((c) => `<label><input type="checkbox" data-cabin="${c}" ${f.cabins.includes(c) ? 'checked' : ''}> ${c}</label>`).join('')}</div></div>
+    ${sel('fHear', 'How did you hear about us?', 'hear', HEAR)}
+    <div class="field"><label for="fComments">Anything else we should know? <span class="hint">(optional)</span></label><textarea id="fComments" data-f="comments" rows="3">${esc(f.comments)}</textarea></div>`;
+  if (cur === 'review') body = `<div class="review"><dl>
+      <dt>Request</dt><dd>${f.need === 'pricing' ? 'Pricing &amp; availability question' : 'Book my spot now'}</dd>
+      <dt>Cruise</dt><dd>${esc(cruise(st.cruise).name)}</dd><dt>Travelers</dt><dd>${esc(f.travelers)} (kids: ${f.kidAges.length ? esc(f.kidAges.join(', ')) : 'none'})</dd>
+      <dt>Name</dt><dd>${esc(f.first)} ${esc(f.last)}</dd><dt>Email</dt><dd>${esc(f.email)}</dd><dt>Phone</dt><dd>${esc(f.phone) || '—'}</dd>
+      <dt>Other passengers</dt><dd>${f.passengers.length ? esc(f.passengers.map((p) => p.name).join(', ')) : (f.need === 'pricing' ? 'Later' : '—')}</dd>
+      <dt>Cabin</dt><dd>${esc(f.cabins.join(', ')) || '—'}</dd></dl></div>`;
+  const last = st.step === steps.length - 1;
+  return `<div class="card form-card">${dots}<h3 style="font-size:19px;margin-bottom:12px">${STEP_NAME[cur]}</h3><div id="stepBody">${body}</div>
+    <div class="err" id="formErr" hidden></div>
+    <div class="form-nav"><button type="button" class="btn" data-act="${st.step ? 'back' : 'closeForm'}">${st.step ? 'Back' : 'Cancel'}</button>
+    <button type="button" class="btn btn-primary" data-act="${last ? 'send' : 'next'}">${last ? (f.need === 'pricing' ? 'Send My Question' : 'Send Booking Request') : 'Next'}</button></div></div>`;
+}
+function fld(id, label, key, type){ return `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${type || 'text'}" data-f="${key}" value="${esc(S.site.form[key])}"></div>`; }
+function opts(list, v){ return `<option value="">Select</option>` + list.map((x) => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join(''); }
+function sel(id, label, key, list){ return `<div class="field"><label for="${id}">${label}</label><select id="${id}" data-f="${key}">${opts(list, S.site.form[key])}</select></div>`; }
+
+function checkStep(){
+  const f = S.site.form, cur = stepsFor(f)[S.site.step];
+  const need = (cond, msg) => { if (!cond) throw new Error(msg); };
+  if (cur === 'need') need(f.need, 'Pick one of the two options.');
+  if (cur === 'who') { need(+f.travelers >= 1 && +f.travelers <= 15, 'Enter 1 to 15 travelers.'); need(+f.kids >= 0 && +f.kids < +f.travelers, 'Kids must be fewer than travelers.');
+    f.kidAges = f.kidAges.slice(0, +f.kids); need(f.kidAges.length === +f.kids && f.kidAges.every((a) => a !== '' && +a >= 0 && +a <= 17), 'Enter every kid’s age (0 to 17).'); }
+  if (cur === 'you') { need(f.first && f.last, 'Enter your first and last name.'); need(/^\S+@\S+\.\S+$/.test(f.email), 'Enter a valid email.'); need(f.citizenship, 'Your citizenship is always needed.');
+    if (f.need === 'book') need(f.dob && f.gender, 'Booking now needs your date of birth and gender.'); }
+  if (cur === 'now') need(f.detailsNow, 'Pick now or later.');
+  if (cur === 'pax') need(f.passengers.every((p) => p.name.trim().split(/\s+/).length >= 2 && p.dob && p.gender && p.citizenship), 'Fill in every passenger’s full name, date of birth, gender and citizenship.');
+}
+function exampleForm(){
+  return { need: 'pricing', travelers: '4', kids: '2', kidAges: ['8', '12'], first: 'Sam', last: 'Delacroix', email: MAIL.to[0] || 'sam.delacroix@example.com', phone: '+1 617 555 0175', contact: 'Email',
+    dob: '1985-10-21', gender: 'Prefer not to say', citizenship: 'Canada', detailsNow: 'no', passengers: [], cabins: ['Balcony'], hear: 'Family/Friend Referral', comments: 'We homeschool and travel slowly. Happy with any balcony.' };
+}
+function sendBooking(){
+  const st = S.site, f = st.form;
+  const r = { id: nextId(), cruises: [st.cruise], source: 'website', requestType: f.need, status: 'received', createdAt: new Date().toISOString(),
+    lead: { first: f.first.trim(), last: f.last.trim(), email: f.email.trim(), phone: f.phone.trim(), contact: f.contact, dob: f.dob, gender: f.gender, citizenship: f.citizenship },
+    travelers: +f.travelers, kidAges: f.kidAges.map(Number), passengers: f.passengers.map((p) => ({ ...p })), cabins: [...f.cabins], hear: f.hear, comments: f.comments.trim(), token: token() };
+  S.requests.unshift(r); const m = noticeEmail(r, r.requestType); S.booking.unshift(m);
+  st.mode = 'sent'; st.sent = f.need; st.form = blankForm(); st.step = 0;
+  render(); toast(`New email in the booking@ inbox from ${fullName(r)}`, 'booking');
+  emailNotice(r, m);
+}
+
+// the family's own "Add your passenger details" page
+function renderDetailsForm(){
+  const r = S.requests.find((x) => x.id === S.site.detailsFor);
+  const head = `<div class="site-bar"><span class="hint">The family opened their link:</span> <code style="word-break:break-all">${esc(linkFor(r))}</code>
+    <button type="button" class="btn btn-small" data-act="leaveDetails">Back to the cruise page</button></div>`;
+  if (S.site.detailsDone) return head + `<div class="card done"><h3>Thanks, your details are in!</h3><p class="hint">We’ll get your booking started and follow up within 24–48 hours.</p>
+    <div class="actions" style="justify-content:center"><button type="button" class="btn" data-go="booking">See the email the team got</button><button type="button" class="btn" data-go="dashboard">See it in the dashboard</button></div></div>`;
+  if (r.status === 'booked') return head + `<div class="card done"><h3>You’re already booked</h3><p class="hint">This booking is already confirmed. To change any passenger details, reply to our email.</p></div>`;
+  const d = S.site.details;
+  return head + `<div class="card form-card" style="max-width:640px"><div class="label">${esc(cruiseLine(r.cruises))}</div><h3 style="font-size:20px;margin:6px 0 4px">Add Your Passenger Details</h3>
+    <p class="hint">Hi ${esc(r.lead.first)}, fill in everyone’s details so we can book. This updates the request you already sent.</p>
+    <div class="grid2"><div class="field"><label for="dTr">Number of travelers</label><input id="dTr" type="number" min="1" data-d="travelers" value="${esc(d.travelers)}"></div>
+    <div class="field"><label for="dKids">Kids’ ages (comma separated)</label><input id="dKids" data-d="kidAges" value="${esc(d.kidAges)}"></div>
+    <div class="field"><label for="dDob">Your date of birth</label><input id="dDob" type="date" data-d="dob" value="${esc(d.dob)}"></div>
+    <div class="field"><label for="dGen">Your gender</label><select id="dGen" data-d="gender">${opts(['Female', 'Male', 'Prefer not to say', 'Other'], d.gender)}</select></div></div>
+    ${d.passengers.map((p, i) => `<div class="pax"><div class="label">Passenger ${i + 2}</div><div class="grid2">
+      <div class="field"><label for="dpN${i}">Full name</label><input id="dpN${i}" data-dp="${i}" data-pf="name" value="${esc(p.name)}"></div>
+      <div class="field"><label for="dpD${i}">Date of birth</label><input id="dpD${i}" type="date" data-dp="${i}" data-pf="dob" value="${esc(p.dob)}"></div>
+      <div class="field"><label for="dpG${i}">Gender</label><select id="dpG${i}" data-dp="${i}" data-pf="gender">${opts(['Female', 'Male', 'Prefer not to say', 'Other'], p.gender)}</select></div>
+      <div class="field"><label for="dpC${i}">Citizenship</label><select id="dpC${i}" data-dp="${i}" data-pf="citizenship">${opts(COUNTRIES, p.citizenship)}</select></div></div></div>`).join('')}
+    <div class="err" id="detailsErr" hidden></div>
+    <div class="form-nav"><button type="button" class="btn" data-act="fillDetails">Fill with example details</button><button type="button" class="btn btn-primary" data-act="sendDetails">Send My Details</button></div></div>`;
+}
+function openDetails(id){
+  const r = S.requests.find((x) => x.id === id);
+  const n = Math.max(0, r.travelers - 1);
+  S.site = { ...S.site, mode: 'details', detailsFor: id, detailsDone: false,
+    details: { travelers: r.travelers, kidAges: r.kidAges.join(', '), dob: r.lead.dob, gender: r.lead.gender, passengers: Array.from({ length: n }, (_, i) => r.passengers[i] ? { ...r.passengers[i] } : { name: '', dob: '', gender: '', citizenship: '' }) } };
+  go('website');
+}
+function sendDetails(){
+  const d = S.site.details, r = S.requests.find((x) => x.id === S.site.detailsFor);
+  const err = document.getElementById('detailsErr');
+  const ok = d.dob && d.gender && d.passengers.length === +d.travelers - 1 && d.passengers.every((p) => p.name.trim().split(/\s+/).length >= 2 && p.dob && p.gender && p.citizenship);
+  if (!ok) { err.textContent = 'Please fill in every passenger’s name, date of birth, gender and citizenship.'; err.hidden = false; return; }
+  const group = r.group ? S.requests.filter((x) => x.group === r.group) : [r];
+  for (const g of group) { g.lead.dob = d.dob; g.lead.gender = d.gender; g.travelers = +d.travelers; g.kidAges = String(d.kidAges).split(',').map((s) => s.trim()).filter(Boolean).map(Number);
+    g.passengers = d.passengers.map((p) => ({ ...p })); g.requestType = 'book'; g.detailsAddedAt = new Date().toISOString(); S.dashSeen.delete(g.id); }
+  const m = noticeEmail(r, 'details'); S.booking.unshift(m);
+  S.site.detailsDone = true; render(); toast(`booking@ got “Ready to Book (Details Added)” from ${fullName(r)}`, 'booking');
+  emailNotice(r, m);
+}
+
+// ---------- inboxes ----------
+function renderInbox(box){
+  const list = S[box], selId = S.mailSel[box] && list.some((m) => m.id === S.mailSel[box]) ? S.mailSel[box] : null;
+  const who = box === 'booking' ? 'booking@everyavenue.com' : 'the family’s own email';
+  const items = list.map((m) => `<button type="button" class="mail-item ${m.read ? '' : 'unread'}" aria-current="${m.id === selId}" data-mail="${m.id}" data-box="${box}">
+      <div class="from"><span>${esc(m.fromName)}</span><span class="time">${fmtTime(m.time)}</span></div><div class="subj">${esc(m.subject)}</div></button>`).join('');
+  const m = list.find((x) => x.id === selId);
+  const view = m ? (box === 'booking' && m.requestId ? renderNotice(m) : renderPlainMail(m)) : `<div class="empty">${list.length ? 'Pick an email on the left.' : `Nothing here yet. ${box === 'family' ? 'Reply to a family from the booking@ inbox and it lands here.' : ''}`}</div>`;
+  return `<div class="label" style="margin-bottom:8px">Inbox of ${who}</div><div class="card mail"><div class="mail-list" aria-label="Emails">${items || ''}</div><div class="mail-view">${view}</div></div>`;
+}
+function renderNotice(m){
+  const r = S.requests.find((x) => x.id === m.requestId);
+  const rows = [['Cruise', cruiseLine(r.cruises)], ['Name', fullName(r)], ['Email', r.lead.email], ['Phone', r.lead.phone || '—'], ['Best way to reach', r.lead.contact || '—'],
+    ['Travelers', travelersText(r)], ['Kid ages', r.kidAges.join(', ') || 'No kids'], ['DOB', r.lead.dob || '—'], ['Gender', r.lead.gender || '—'], ['Citizenship', r.lead.citizenship || '—'],
+    ['Cabin choice', r.cabins.join(', ') || '—'], ['Heard about us', r.hear || '—']];
+  const pax = r.passengers.length ? `<p style="margin:14px 0 4px"><strong>Other passengers</strong></p><table>${r.passengers.map((p) => `<tr><td>${esc(p.name)}</td><td>${esc([p.dob, p.gender, p.citizenship].filter(Boolean).join(' · '))}</td></tr>`).join('')}</table>`
+    : (r.travelers > 1 ? `<p class="hint" style="color:#6d6552">Other passengers: not added yet.</p>` : '');
+  const compose = S.compose && S.compose.mailId === m.id ? `<div class="compose"><div class="label">Reply (in your email app)</div>
+      <div class="field" style="margin-top:8px"><label for="cTo">To</label><input id="cTo" value="${esc(r.lead.email)}" readonly></div>
+      <div class="field"><label for="cSubj">Subject</label><input id="cSubj" value="${esc(S.compose.subject)}" data-c="subject"></div>
+      <div class="field"><label for="cBody">Message</label><textarea id="cBody" data-c="body">${esc(S.compose.body)}</textarea></div>
+      <div class="actions"><button type="button" class="btn btn-primary" data-act="sendReply">Send</button><button type="button" class="btn" data-act="cancelReply">Discard</button></div></div>` : '';
+  return `<div class="mail-head"><div><div class="subj">${esc(m.subject)}</div><div class="hint">From: ${esc(fullName(r))} via booking@ · Reply-To: ${esc(r.lead.email)} · ${fmtTime(m.time)}</div></div>
+      <button type="button" class="btn btn-small" data-act="openInDash" data-id="${r.id}">Open in the dashboard</button></div>
+    <div class="email"><div class="email-top"><div class="kind">${esc(m.banner)}</div><div class="who">${esc(fullName(r))}</div></div>
+      <div class="email-body"><button type="button" class="reply-btn" data-act="reply" data-mail="${m.id}">Reply to ${esc(r.lead.first)}</button>
+      <table>${rows.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join('')}</table>${pax}
+      ${r.comments ? `<p style="margin:14px 0 4px"><strong>Comments</strong></p><p style="margin:0">${esc(r.comments)}</p>` : ''}</div></div>${compose}`;
+}
+function renderPlainMail(m){
+  const body = esc(m.body).replace(/(worldschoolingjourneys\.com\/sandbox#details-)([a-z0-9]+)/g, (all, a, tok) => `<button type="button" class="fake-link" data-act="openLink" data-token="${tok}">${a}${tok}</button>`);
+  return `<div class="mail-head"><div><div class="subj">${esc(m.subject)}</div><div class="hint">From: Worldschooling Journeys &lt;booking@everyavenue.com&gt; · ${fmtTime(m.time)}</div></div></div>
+    <div class="plain">${body}</div>`;
+}
+function startReply(mailId){
+  const m = S.booking.find((x) => x.id === mailId), r = S.requests.find((x) => x.id === m.requestId);
+  const tail = needsDetails(r) ? `\n\nOnce you're ready to book, fill out this form: ${linkFor(r)}` : '';
+  S.compose = { mailId, subject: `Re: ${m.subject}`, body: `Hi ${r.lead.first},\n\nThank you for reaching out! \n${tail}\n\nWarmly,\nThe Worldschooling Journeys team` };
+  render(); document.getElementById('cBody')?.focus();
+}
+function sendReply(){
+  const m = S.booking.find((x) => x.id === S.compose.mailId), r = S.requests.find((x) => x.id === m.requestId);
+  S.family.unshift({ id: 'm' + (++seq), box: 'family', requestId: r.id, time: new Date().toISOString(), read: false, fromName: 'Worldschooling Journeys', subject: S.compose.subject, body: S.compose.body, to: r.lead.email });
+  const reply = S.family[0];
+  S.compose = null; render(); toast(`Reply sent to ${r.lead.first}. It’s in the family’s inbox.`, 'family');
+  if (MAIL.on && MAIL.to.includes(r.lead.email.toLowerCase()))
+    sendEmail({ to: r.lead.email, subject: reply.subject, text: reply.body, html: plainToHtml(reply.body), fromName: 'Worldschooling Journeys (sandbox)' }, `Reply emailed to ${r.lead.email}`);
+}
+
+// ---------- dashboard ----------
+const FILTERS = [['open', 'Needs action'], ['received', 'Requested'], ['pricing', 'Pricing questions'], ['details', 'Details added'], ['no_response', 'No response'], ['booked', 'Booked'], ['all', 'All']];
+function statusPill(r){ if (r.cancelled) return '<span class="pill p-cancel">Cancelled</span>'; return r.status === 'booked' ? '<span class="pill p-booked">Booked</span>' : r.status === 'no_response' ? '<span class="pill p-noresp">No response</span>' : '<span class="pill p-requested">Requested</span>'; }
+function typePill(r){ if (r.source === 'staff') return '<span class="pill p-staff">Added by team</span>'; if (r.detailsAddedAt) return '<span class="pill p-details">Details added</span>'; return r.requestType === 'pricing' ? '<span class="pill p-pricing">Pricing</span>' : ''; }
+function renderDashboard(){
+  const f = S.dashFilter;
+  const rows = S.requests.filter((r) => f === 'all' ? true : f === 'open' ? r.status === 'received' && !r.cancelled : f === 'pricing' ? r.requestType === 'pricing' && r.status !== 'booked' : f === 'details' ? !!r.detailsAddedAt : r.status === f)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return `<div class="dash-bar"><div class="filters" role="group" aria-label="Show">${FILTERS.map(([id, label]) => `<button type="button" class="filter" aria-pressed="${f === id}" data-filter="${id}">${label}</button>`).join('')}</div>
+    <button type="button" class="btn btn-primary" data-act="addBooking">+ Add Booking</button></div>
+    <div class="card table-wrap"><table class="req"><thead><tr><th>Lead passenger</th><th>Cruise</th><th>Party</th><th>Status</th><th>Received</th></tr></thead><tbody>
+    ${rows.map((r) => `<tr class="row ${S.dashSeen.has(r.id) ? '' : 'is-new'}" data-open="${r.id}" tabindex="0"><td><div class="name">${esc(fullName(r))} ${typePill(r)}</div><div class="sub">${esc(r.lead.email)}</div></td>
+      <td>${r.cruises.map((c) => `<div>${esc(cruise(c).name)}</div><div class="sub">${fmtDate(cruise(c).date)}</div>`).join('')}${r.cruises.length > 1 ? '<span class="pill p-linked">Back to back</span>' : ''}</td>
+      <td>${r.travelers} <span class="sub">(${r.kidAges.length} kids)</span></td><td>${statusPill(r)}</td><td class="sub">${fmtTime(r.createdAt)}</td></tr>`).join('') || `<tr><td colspan="5" class="empty">Nothing in this view.</td></tr>`}
+    </tbody></table></div>
+    <p class="hint" style="margin-top:10px">A blue edge on the left marks requests nobody has opened yet. Click a row to open it.</p>`;
+}
+function renderDrawer(){
+  const host = document.getElementById('overlay');
+  if (!S.drawer) { host.innerHTML = ''; return; }
+  const r = S.requests.find((x) => x.id === S.drawer);
+  const rows = [['Request', r.source === 'staff' ? 'Added by the team' : r.requestType === 'pricing' ? 'Pricing & availability question' : 'Book my spot now'],
+    ['Cruise', cruiseLine(r.cruises)], ['Travelers', travelersText(r)], ['Kid ages', r.kidAges.join(', ') || 'No kids'],
+    ...(r.requestType === 'pricing' || r.detailsAddedAt ? [['Passenger details', r.detailsAddedAt ? `Added ${fmtTime(r.detailsAddedAt)}` : (needsDetails(r) ? 'Not added yet' : 'Sent with the request')]] : []),
+    ['Email', r.lead.email], ['Phone', r.lead.phone || '—'], ['Best way to reach', r.lead.contact || '—'], ['DOB', r.lead.dob || '—'], ['Gender', r.lead.gender || '—'], ['Citizenship', r.lead.citizenship || '—'],
+    ['Cabin choice', r.cabins.join(', ') || '—'], ['Heard about us', r.hear || '—'], ...(r.bookingNumber ? [['Booking ID', r.bookingNumber]] : [])];
+  const showLink = r.token && r.requestType === 'pricing' && !r.detailsAddedAt && r.status !== 'booked';
+  host.innerHTML = `<div class="drawer-back" data-act="closeDrawer"><aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><h3 id="drawerTitle">${esc(fullName(r))}</h3><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${statusPill(r)} ${typePill(r)}</div></div>
+    <button type="button" class="btn btn-small" data-act="closeDrawer" aria-label="Close">Close</button></div>
+    <div class="section"><div class="label">Request details</div><div class="kv">${rows.map(([k, v]) => `<span>${k}</span><span>${esc(v)}</span>`).join('')}</div>
+    ${r.comments ? `<div class="label">Comments</div><p style="margin:4px 0 0">${esc(r.comments)}</p>` : ''}</div>
+    <div class="section"><div class="label">Passengers</div><div class="kv"><span>${esc(fullName(r))}</span><span>Lead</span>${r.passengers.map((p) => `<span>${esc(p.name)}</span><span>${esc([p.dob, p.gender, p.citizenship].filter(Boolean).join(' · ') || '—')}</span>`).join('')}</div></div>
+    ${showLink ? `<div class="section"><div class="label">Their booking form link</div><div class="linkbox"><span>${esc(linkFor(r))}</span></div>
+      <div class="actions"><button type="button" class="btn btn-small" data-act="copyLink" data-id="${r.id}">Copy Their Booking Form Link</button><button type="button" class="btn-text" data-act="openAsFamily" data-id="${r.id}">Open it as the family</button></div>
+      <p class="hint">Their personal link to add the passenger details. Filling it in updates this same request.</p></div>` : ''}
+    <div class="section"><div class="label">Status</div><div class="actions">
+      ${r.status !== 'booked' ? `<button type="button" class="btn btn-primary btn-small" data-act="markBooked" data-id="${r.id}">Mark as Booked</button>` : ''}
+      ${r.status === 'received' ? `<button type="button" class="btn btn-small" data-act="markNoResp" data-id="${r.id}">No response</button>` : ''}
+      ${r.status !== 'received' ? `<button type="button" class="btn btn-small" data-act="markReq" data-id="${r.id}">Back to Requested</button>` : ''}
+      <button type="button" class="btn btn-small" data-act="toggleCancel" data-id="${r.id}">${r.cancelled ? 'Undo cancel' : 'Cancel'}</button></div>
+      <div id="bookIdBox" hidden><div class="field" style="margin-top:10px"><label for="bookId">Booking ID from the cruise line</label><input id="bookId" inputmode="numeric"></div>
+      <button type="button" class="btn btn-primary btn-small" data-act="confirmBooked" data-id="${r.id}">Save as Booked</button></div></div>
+    <div class="section"><div class="label">Team notes</div><div class="field" style="margin-top:6px"><textarea id="notes" rows="3" data-notes="${r.id}" aria-label="Team notes">${esc(r.notes || '')}</textarea></div></div>
+  </aside></div>`;
+  S.dashSeen.add(r.id); renderTabs();
+}
+function addStaffBooking(){
+  const r = { id: nextId(), cruises: [CRUISES[1].code], source: 'staff', requestType: null, status: 'booked', bookingNumber: '49' + Math.floor(Math.random() * 1e6), createdAt: new Date().toISOString(),
+    lead: { first: 'Ana', last: 'Kowalski', email: 'ana.k@example.com', phone: '', contact: '', dob: '1988-02-02', gender: 'Female', citizenship: 'Other' },
+    travelers: 1, kidAges: [], passengers: [], cabins: [], hear: '', comments: '', notes: 'Example of a booking the team types in by hand. No email goes out for these.' };
+  S.requests.unshift(r); S.dashSeen.add(r.id); S.drawer = r.id; render(); toast('Added an example team booking (no email goes out for these).');
+}
+
+// ---------- events ----------
+document.addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-go],[data-act],[data-mail],[data-filter],[data-open]');
+  if (!t) return;
+  if (t.dataset.act === 'closeDrawer' && t.classList.contains('drawer-back') && e.target !== t) return;
+  if (t.dataset.go) { document.getElementById('toastHost').innerHTML = ''; S.drawer = null; return go(t.dataset.go); }
+  if (t.dataset.filter) { S.dashFilter = t.dataset.filter; return render(); }
+  if (t.dataset.open) { S.drawer = t.dataset.open; return renderDrawer(); }
+  if (t.dataset.mail && !t.dataset.act) { const list = S[t.dataset.box]; const m = list.find((x) => x.id === t.dataset.mail); m.read = true; S.mailSel[t.dataset.box] = m.id; if (S.compose && S.compose.mailId !== m.id) S.compose = null; return render(); }
+  const a = t.dataset.act, st = S.site, r = t.dataset.id && S.requests.find((x) => x.id === t.dataset.id);
+  const fail = (msg) => { const el = document.getElementById('formErr'); if (el) { el.textContent = msg; el.hidden = false; } };
+  switch (a) {
+    case 'openForm': st.mode = 'form'; st.step = 0; st.form = blankForm(); return render();
+    case 'openFormFilled': st.mode = 'form'; st.step = 0; st.form = exampleForm(); return render();
+    case 'newForm': st.mode = 'page'; return render();
+    case 'closeForm': st.mode = 'page'; return render();
+    case 'back': st.step = Math.max(0, st.step - 1); return render();
+    case 'next': try { checkStep(); st.step++; render(); } catch (err) { fail(err.message); } return;
+    case 'send': return sendBooking();
+    case 'leaveDetails': st.mode = 'page'; return render();
+    case 'fillDetails': { const d = st.details; d.dob = d.dob || '1985-10-21'; d.gender = d.gender || 'Prefer not to say';
+      const kids = String(d.kidAges).split(',').map((s) => s.trim()).filter(Boolean);
+      d.passengers.forEach((p, i) => { const kidAge = kids[i - (d.passengers.length - kids.length)];
+        Object.assign(p, { name: p.name || ['Jordan', 'Riley', 'Avery', 'Quinn', 'Rowan'][i % 5] + ' ' + S.requests.find((x) => x.id === st.detailsFor).lead.last, dob: p.dob || (kidAge ? `${new Date().getFullYear() - kidAge}-04-15` : '1983-06-02'), gender: p.gender || 'Prefer not to say', citizenship: p.citizenship || 'Canada' }); });
+      return render(); }
+    case 'sendDetails': return sendDetails();
+    case 'reply': return startReply(t.dataset.mail);
+    case 'cancelReply': S.compose = null; return render();
+    case 'sendReply': return sendReply();
+    case 'openLink': { const req = S.requests.find((x) => x.token === t.dataset.token); return req ? openDetails(req.id) : toast('That link doesn’t match a request.'); }
+    case 'openInDash': S.drawer = t.dataset.id; S.tab = 'dashboard'; return render();
+    case 'closeDrawer': S.drawer = null; return render();
+    case 'addBooking': return addStaffBooking();
+    case 'copyLink': try { await navigator.clipboard.writeText('https://' + linkFor(r)); toast('Link copied.'); } catch (err) { toast('Copying isn’t allowed here. Select the link above instead.'); } return;
+    case 'openAsFamily': S.drawer = null; return openDetails(r.id);
+    case 'markBooked': document.getElementById('bookIdBox').hidden = false; document.getElementById('bookId').focus(); return;
+    case 'confirmBooked': r.status = 'booked'; r.bookingNumber = document.getElementById('bookId').value.trim() || r.bookingNumber || ''; renderDrawer(); render(); return toast(`${fullName(r)} is Booked. Their booking form link stops working now.`);
+    case 'markNoResp': r.status = 'no_response'; return render();
+    case 'markReq': r.status = 'received'; return render();
+    case 'toggleCancel': r.cancelled = !r.cancelled; return render();
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && S.drawer) { S.drawer = null; render(); }
+  if (e.key === 'Enter' && e.target.dataset && e.target.dataset.open) { S.drawer = e.target.dataset.open; renderDrawer(); }
+});
+document.addEventListener('input', (e) => {
+  const t = e.target, f = S.site.form;
+  if (t.dataset.f) { f[t.dataset.f] = t.value; if (t.dataset.f === 'kids' || t.dataset.f === 'travelers') { const pos = t.selectionStart; render(); const again = document.getElementById(t.id); if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch (err) {} } } }
+  if (t.dataset.kid) f.kidAges[+t.dataset.kid] = t.value;
+  if (t.dataset.p) f.passengers[+t.dataset.p][t.dataset.pf] = t.value;
+  if (t.dataset.d) { S.site.details[t.dataset.d] = t.value; if (t.dataset.d === 'travelers') { const d = S.site.details, n = Math.max(0, (+t.value || 1) - 1); while (d.passengers.length < n) d.passengers.push({ name: '', dob: '', gender: '', citizenship: '' }); d.passengers.length = n; render(); document.getElementById('dTr')?.focus(); } }
+  if (t.dataset.dp) S.site.details.passengers[+t.dataset.dp][t.dataset.pf] = t.value;
+  if (t.dataset.c) S.compose[t.dataset.c] = t.value;
+  if (t.dataset.notes) S.requests.find((x) => x.id === t.dataset.notes).notes = t.value;
+});
+document.addEventListener('change', (e) => {
+  const t = e.target, f = S.site.form;
+  if (t.id === 'siteCruise') { S.site.cruise = t.value; S.site.mode = 'page'; return render(); }
+  if (t.name === 'need') { f.need = t.value; if (t.value === 'book') f.detailsNow = ''; }
+  if (t.name === 'detailsNow') f.detailsNow = t.value;
+  if (t.dataset.cabin) f.cabins = t.checked ? [...f.cabins, t.dataset.cabin] : f.cabins.filter((c) => c !== t.dataset.cabin);
+});
+document.getElementById('resetBtn').addEventListener('click', () => { S = seed(); render(); toast('Started over with the example requests.'); });
+window.addEventListener('hashchange', routeHash);
+S = load() || seed();
+if (!routeHash()) render();
+checkMail();
+})();
+</script>
+
+</body>
+</html>

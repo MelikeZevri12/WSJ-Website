@@ -54,6 +54,16 @@ worldschoolingjourneys.com mail with DKIM; SPF allows that IP), announcements on
 record points at worldschoolingjourneys.com itself, which since the move is the VPS (no mail server), so mail TO @worldschoolingjourneys.com
 goes nowhere. Fine for a no-reply sender; to receive mail there, point `mail.` at 107.155.113.78 and the MX at `mail.worldschoolingjourneys.com`.
 
+## Booking Request Sandbox emails (since 2026-11-21)
+
+`frontend/sandbox.html` (worldschoolingjourneys.com/sandbox, noindex, not in the sitemap) is a practice copy of the booking request
+flow (website form, booking@ inbox, family's inbox, Cruise Team dashboard) with made-up families, for redesigning how requests come in.
+It never talks to the cruise API. `POST /site-api/sandbox/email` lets it send REAL test emails through the same mailbox as above,
+but only to the addresses in `SANDBOX_EMAIL_TO` (comma separated, in `.env`; the first one plays booking@), with "[Sandbox]" in the
+subject and a "practice only" line, max 60 per hour per visitor. Empty / missing = sandbox emails off (the page then stays self-contained).
+Set it once on the VPS, then restart:
+`echo 'SANDBOX_EMAIL_TO=melizevri@yahoo.com' >> ~/apps/site-api/.env && sudo systemctl restart site-api`
+
 ## First-time setup (done once)
 
 On the PC (cmd):
