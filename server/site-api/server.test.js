@@ -183,13 +183,13 @@ test('the email lists only trips with a code, per person savings, no em dashes',
   assert.match(m.subject, /codes are live for 2 of your trips/);
   assert.match(m.html, /Hi Ana,/);
   assert.match(m.html, /BFAUSTRIA/); assert.match(m.html, /BFNEWZEALAND/);
-  assert.match(m.html, /Save €50 per person/); assert.match(m.html, /A family of 4 saves \$200/);
+  assert.match(m.html, /Save €50 per person/); assert.match(m.html, /A family of 4 saves US\$200/);
   assert.ok(!/Morocco/.test(m.html));
   assert.ok(!/—/.test(m.html + m.text + m.subject));
   assert.ok(!/gastein|mondi/i.test(m.html + m.text));
   assert.equal(renderBlackFridayEmail({ name: 'X', trips: [{ slug: 'morocco' }] }), null);
   const one = renderBlackFridayEmail({ name: '', trips: ['new-zealand'] });
-  assert.match(one.subject, /save \$50 per person on the New Zealand Roadtrip/);
+  assert.match(one.subject, /save US\$50 per person on the New Zealand Roadtrip/);
   assert.match(one.html, /Hi there,/);
 });
 

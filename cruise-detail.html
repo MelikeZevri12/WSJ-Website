@@ -252,6 +252,8 @@
   }
   /* Also in css/trip-page.css. Repeated here so it still wins over a rule in another shared file that loads after it. If you change it, change both. */
   .trip-card .cc-foot{display:flex !important;align-items:center;justify-content:space-between;gap:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,0.22);}
+  .availability-note{margin:0;flex:1;max-width:520px;font-size:15px;line-height:1.55;}
+  .availability-note[hidden]{display:none;}
 </style>
 <link rel="stylesheet" href="/css/hero.css?v=20261012">
 <link rel="stylesheet" href="/css/cards.css?v=20261012">
@@ -477,9 +479,11 @@
         </label>
 
         <div class="price-summary">
-          <div class="total">
+          <!-- shown INSTEAD of the total when every cabin category is sold out (see applyAllCabinsSoldOutState) -->
+          <p class="availability-note" id="availabilityNote" hidden><strong>All cabins are showing as sold out right now, but availability changes all the time.</strong> Contact us and we'll check what we can find for your family.</p>
+          <div class="total" id="priceTotalBlock">
             <div class="t-label">Total for your family</div>
-            <div class="t-value" id="totalPrice">$5,554</div>
+            <div class="t-value" id="totalPrice">US$5,554</div>
             <div class="t-sub" id="perPerson"></div>
           </div>
           <div class="price-meta" id="priceMeta"><!-- populated by renderPriceMeta() --></div>
@@ -703,7 +707,7 @@
         <summary>What are some of the extra expenses I should anticipate?</summary>
         <div class="faq-a">
           <p>Generally speaking, most families on a budget can get by without spending much more than the cruise fare. Additional expenses would be for optional things like wifi, alcohol, the casino, spa treatments, and excursions.</p>
-          <p>Gratuities are automatically added to your onboard ship balance and, on most ships, run $16 to $25 per person per day, but can be removed or adjusted by visiting the guest services desk on the last day of the sailing in favor of tipping in cash directly to the staff.</p>
+          <p>Gratuities are automatically added to your onboard ship balance and, on most ships, run US$16 to US$25 per person per day, but can be removed or adjusted by visiting the guest services desk on the last day of the sailing in favor of tipping in cash directly to the staff.</p>
         </div>
       </details>
 
@@ -762,8 +766,8 @@
         <div class="faq-a">
           <p>Generally our goal is to always make these excursions as affordable as possible. We organize these trips the way we would do it for our own family, looking for the biggest deal and the most epic experience and trying to balance the two. We spend quite a bit of time searching for and reaching out to local tour operators, negotiating with them on rates, and figuring out the best tour itineraries.</p>
           <p>One of the biggest goals we have as a company is to always work with locals, so that our money goes to people who live there rather than to a call center or corporation. What we try to do is outline some experiences that cannot be done anywhere else. If a destination has something very unique to it, we will do it, as long as it's in a reasonable price range for that experience.</p>
-          <p>For example: Hobbiton in Tauranga, the glow worm caves in New Zealand, snorkeling the Barrier Reef in Honduras, or interacting with sloths. Usually the walking tours in European ports, at 2 to 3 hours, tend to be the cheapest option, around $30 to $50 per person.</p>
-          <p>The more intensive excursions run about $80 to $100 per person, like all day tours or something unique. Once in a while there will be one that is $150 per person, but they are usually really special.</p>
+          <p>For example: Hobbiton in Tauranga, the glow worm caves in New Zealand, snorkeling the Barrier Reef in Honduras, or interacting with sloths. Usually the walking tours in European ports, at 2 to 3 hours, tend to be the cheapest option, around US$30 to US$50 per person.</p>
+          <p>The more intensive excursions run about US$80 to US$100 per person, like all day tours or something unique. Once in a while there will be one that is US$150 per person, but they are usually really special.</p>
           <p>You are always welcome to join or skip any of the group excursions, based on your family's goals or budget.</p>
         </div>
       </details>
@@ -940,7 +944,7 @@
 
 <!-- STICKY MOBILE BAR -->
 <div class="sticky-bar" id="stickyBar">
-  <div class="sb-price"><span>From</span>$5,554 total</div>
+  <div class="sb-price"><span>From</span>US$5,554 total</div>
   <a href="#pricing" class="btn btn-primary" id="stickyBarLink">View Pricing</a>
 </div>
 
@@ -1905,7 +1909,7 @@ const contactQuote = document.getElementById('contactQuote');
 const stickyBar = document.getElementById('stickyBar');
 const sbPrice = stickyBar.querySelector('.sb-price');
 
-function fmt(n){ return '$' + n.toLocaleString('en-US'); }
+function fmt(n){ return 'US$' + n.toLocaleString('en-US'); }
 
 // A cabin with no price that isn't sold out is "Not available" for that party
 // size (e.g. no 3-guest Ocean View on this ship) - drawn like a sold-out tile.
@@ -2191,7 +2195,7 @@ function renderFlights(departurePort){
     <div class="flight-card">
       <div class="city">${escapeHtml(f.departureCity)}</div>
       <div class="route">${escapeHtml(f.departureCode)}${departurePort.nearestAirportCode ? ` → ${escapeHtml(departurePort.nearestAirportCode)}` : ''}</div>
-      <div class="price">$${f.price.toLocaleString()}<small>one way per person, economy</small></div>
+      <div class="price">US$${f.price.toLocaleString()}<small>one way per person, economy</small></div>
     </div>`).join('');
 }
 
@@ -2443,7 +2447,7 @@ function isPublishableCruise(cruise){
   return Boolean(cruise.destination && cruise.sailDates && cruise.nights != null);
 }
 
-function fmtDepMoney(n){ return '$' + n.toLocaleString('en-US'); }
+function fmtDepMoney(n){ return 'US$' + n.toLocaleString('en-US'); }
 
 function fmtDepRange(isoStart, nights){
   const start = new Date(`${isoStart.slice(0,10)}T00:00:00Z`);
@@ -2563,6 +2567,8 @@ function applyAllCabinsSoldOutState(cruise){
     const el = document.getElementById(id);
     if (el) el.textContent = "Contact for Availability";
   }
+  document.getElementById("availabilityNote").hidden = false;
+  document.getElementById("priceTotalBlock").style.display = "none";
 }
 
 function applySoldOutState(cruise){

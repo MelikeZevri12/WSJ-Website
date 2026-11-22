@@ -15,24 +15,24 @@
 
   const LAND_TRIPS = [
     {"slug":"new-zealand","param":"departure","title":"20-day Worldschooling New Zealand Roadtrip","nights":19,"regions":["Oceania"],"per":"person","photo":"/images/land-trips/new-zealand.webp","photoLabel":"New Zealand", "years": {
-      2027: {"dates":"Oct 19 – Nov 7, 2027","sortDate":"2027-10-19","price":"$4,997","departures":1} } },
+      2027: {"dates":"Oct 19 – Nov 7, 2027","sortDate":"2027-10-19","price":"US$4,997","departures":1} } },
     {"slug":"morocco","param":"departure","title":"12-day Worldschooling Morocco Family Journey","nights":11,"regions":["Africa"],"per":"person","photo":"/images/land-trips/morocco.webp","photoLabel":"Morocco", "years": {
-      2027: {"dates":"Nov 1–12, 2027","sortDate":"2027-11-01","price":"$2,300","departures":1} } },
+      2027: {"dates":"Nov 1–12, 2027","sortDate":"2027-11-01","price":"US$2,300","departures":1} } },
     {"slug":"austria-winter","param":"year","title":"14-day Worldschooling Austrian Skiing & Christmas Markets Retreat","nights":14,"regions":["Europe"],"per":"person","photo":"/images/land-trips/austria-winter.webp","photoLabel":"Austrian Alps in winter", "years": {
       2026: {"dates":"Dec 4–18, 2026","sortDate":"2026-12-04","price":"€1,350","tag":"Few spots left","departures":1},
       2027: {"dates":"Dec 5–19, 2027","sortDate":"2027-12-05","price":"€1,505","departures":1} } },
     {"slug":"egypt-jordan","param":"departure","title":"15-day Worldschooling Egypt & Jordan Adventure","nights":14,"regions":["Africa","Middle East"],"per":"person","photo":"/images/land-trips/egypt-jordan.webp","photoLabel":"Egypt & Jordan", "years": {
-      2027: {"dates":"Jan 25 – Feb 8, 2027","sortDate":"2027-01-25","price":"$2,999","departures":1} } },
+      2027: {"dates":"Jan 25 – Feb 8, 2027","sortDate":"2027-01-25","price":"US$2,999","departures":1} } },
     {"slug":"austria-wellness","param":"year","title":"21-day Worldschooling Austria Health & Wellness Retreat","nights":21,"regions":["Europe"],"per":"person","photo":"/images/land-trips/austria/wellness-header.webp","photoLabel":"Salzburgerland wellness", "years": {
       2027: {"dates":"May 4–25, 2027","sortDate":"2027-05-04","price":"€1,802","departures":1} } },
     {"slug":"austria-summer","param":"year","title":"14-day Worldschooling Austrian Mountain Summer Retreat","nights":14,"regions":["Europe"],"per":"person","photo":"/images/land-trips/austria-summer.webp","photoLabel":"Austrian Alps in summer", "years": {
       2027: {"dates":"May 30 – Jul 11, 2027 · 3 sessions","sortDate":"2027-05-30","price":"€1,852","departures":3} } },
     {"slug":"galapagos","param":"departure","title":"8-day Worldschooling Galápagos Island Hopping Tour","nights":7,"regions":["South America"],"per":"person","photo":"/images/land-trips/galapagos.webp","photoLabel":"Galápagos", "years": {
-      2027: {"dates":"Aug 8–15 & Aug 22–29 (teens 12+), 2027","sortDate":"2027-08-08","price":"$3,735","departures":2} } },
+      2027: {"dates":"Aug 8–15 & Aug 22–29 (teens 12+), 2027","sortDate":"2027-08-08","price":"US$3,735","departures":2} } },
     {"slug":"austria-fall","param":"year","title":"14-day Worldschooling Austrian Fall Mountain Retreat","nights":14,"regions":["Europe"],"per":"person","photo":"/images/land-trips/austria-fall.webp","photoLabel":"Austrian Alps in fall", "years": {
       2027: {"dates":"Sep 11–25, 2027","sortDate":"2027-09-11","price":"€1,740","departures":1} } },
     {"slug":"dude-ranch","param":"year","title":"7-day Worldschooling Horseback Riding Dude Ranch Experience","nights":6,"regions":["North America"],"per":"person","photo":"/images/land-trips/dude-ranch.webp","photoLabel":"VeeBar Guest Ranch", "years": {
-      2027: {"dates":"Sep 5–11, 2027","sortDate":"2027-09-05","price":"$3,200","departures":1},
+      2027: {"dates":"Sep 5–11, 2027","sortDate":"2027-09-05","price":"US$3,200","departures":1},
       2028: {"dates":"September 2028","sortDate":"2028-09-03","price":null,"tag":"Waitlist open","departures":1} } },
     {"slug":"xcaret","param":"departure","title":"8-day Worldschooling Xcaret Family Adventure","nights":7,"regions":["North America"],"per":"person","photo":"/images/land-trips/xcaret.webp","photoLabel":"Xcaret, Mexico", "years": {
       2027: {"dates":"November 2027","sortDate":"2027-11-01","price":null,"tag":"Waitlist open","departures":1} } }
@@ -94,7 +94,7 @@
     if (a.getUTCMonth() === b.getUTCMonth()) return `${md(a)}–${b.getUTCDate()}, ${y(b)}`;
     return `${md(a)} – ${md(b)}, ${y(b)}`;
   }
-  const money = (n) => "$" + n.toLocaleString("en-US");
+  const money = (n) => "US$" + n.toLocaleString("en-US");
   function cruiseCard(c){
     const p = startingPrice(c);
     return {

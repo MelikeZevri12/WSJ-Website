@@ -831,7 +831,7 @@
         <summary>What are some of the extra expenses I should anticipate?</summary>
         <div class="faq-a">
           <p>Generally speaking, most families on a budget can get by without spending much more than the cruise fare. Additional expenses would be for optional things like wifi, alcohol, the casino, spa treatments, and excursions.</p>
-          <p>Gratuities are automatically added to your onboard ship balance and, on most ships, run $16 to $25 per person per day, but can be removed or adjusted by visiting the guest services desk on the last day of the sailing in favor of tipping in cash directly to the staff.</p>
+          <p>Gratuities are automatically added to your onboard ship balance and, on most ships, run US$16 to US$25 per person per day, but can be removed or adjusted by visiting the guest services desk on the last day of the sailing in favor of tipping in cash directly to the staff.</p>
         </div>
       </details>
 
@@ -890,8 +890,8 @@
         <div class="faq-a">
           <p>Generally our goal is to always make these excursions as affordable as possible. We organize these trips the way we would do it for our own family, looking for the biggest deal and the most epic experience and trying to balance the two. We spend quite a bit of time searching for and reaching out to local tour operators, negotiating with them on rates, and figuring out the best tour itineraries.</p>
           <p>One of the biggest goals we have as a company is to always work with locals, so that our money goes to people who live there rather than to a call center or corporation. What we try to do is outline some experiences that cannot be done anywhere else. If a destination has something very unique to it, we will do it, as long as it's in a reasonable price range for that experience.</p>
-          <p>For example: Hobbiton in Tauranga, the glow worm caves in New Zealand, snorkeling the Barrier Reef in Honduras, or interacting with sloths. Usually the walking tours in European ports, at 2 to 3 hours, tend to be the cheapest option, around $30 to $50 per person.</p>
-          <p>The more intensive excursions run about $80 to $100 per person, like all day tours or something unique. Once in a while there will be one that is $150 per person, but they are usually really special.</p>
+          <p>For example: Hobbiton in Tauranga, the glow worm caves in New Zealand, snorkeling the Barrier Reef in Honduras, or interacting with sloths. Usually the walking tours in European ports, at 2 to 3 hours, tend to be the cheapest option, around US$30 to US$50 per person.</p>
+          <p>The more intensive excursions run about US$80 to US$100 per person, like all day tours or something unique. Once in a while there will be one that is US$150 per person, but they are usually really special.</p>
           <p>You are always welcome to join or skip any of the group excursions, based on your family's goals or budget.</p>
         </div>
       </details>
@@ -1189,7 +1189,7 @@ function fmtRange(a, b){
     ? `${MON[s.getMonth()]} ${s.getDate()} – ${e.getDate()}, ${e.getFullYear()}`
     : `${MON[s.getMonth()]} ${s.getDate()} – ${MON[e.getMonth()]} ${e.getDate()}, ${e.getFullYear()}`;
 }
-function fmt(n){ return '$' + n.toLocaleString('en-US'); }
+function fmt(n){ return 'US$' + n.toLocaleString('en-US'); }
 function plural(n, one, many){ return `${n} ${n === 1 ? one : many}`; }
 function portKey(p){ return p.split(',')[0].trim().toLowerCase(); }
 function shortPort(p){ return p.split(',')[0].replace(/ \(.*\)/,''); }
@@ -1537,7 +1537,7 @@ function renderFlights(){
     <div class="flight-card">
       <div class="city">${escapeHtml(f.departureCity)}</div>
       <div class="route">${escapeHtml(f.departureCode)}${departurePort.nearestAirportCode ? ` → ${escapeHtml(departurePort.nearestAirportCode)}` : ''}</div>
-      <div class="price">$${f.price.toLocaleString()}<small>one way per person, economy</small></div>
+      <div class="price">US$${f.price.toLocaleString()}<small>one way per person, economy</small></div>
     </div>`).join('');
 }
 
@@ -2059,7 +2059,7 @@ function isPublishableCruise(cruise){
   if (cruise.isAddOn || cruise.addOnForCruiseId || cruise.isIndividual) return false;
   return Boolean(cruise.destination && cruise.sailDates && cruise.nights != null);
 }
-function fmtDepMoney(n){ return '$' + n.toLocaleString('en-US'); }
+function fmtDepMoney(n){ return 'US$' + n.toLocaleString('en-US'); }
 function fmtDepRange(isoStart, nights){
   const start = new Date(`${isoStart.slice(0,10)}T00:00:00Z`);
   const end = new Date(start.getTime() + (nights || 0) * 24 * 60 * 60 * 1000);

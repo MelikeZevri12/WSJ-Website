@@ -499,7 +499,7 @@ window.TripsPage = (function(){
     return div.innerHTML;
   }
 
-  function fmt(n){ return "$" + n.toLocaleString("en-US"); }
+  function fmt(n){ return "US$" + n.toLocaleString("en-US"); }
   // Party sizes the cruise page's price calculator offers (5+ is a quote).
   const PARTY_SIZES = [2, 3, 4];
 
@@ -1075,7 +1075,7 @@ window.TripsPage = (function(){
     return div.innerHTML;
   }
 
-  function fmt(n){ return "$" + n.toLocaleString("en-US"); }
+  function fmt(n){ return "US$" + n.toLocaleString("en-US"); }
   function perPerson(twoGuestPrice){ return Math.round(twoGuestPrice / 2); }
 
   // Starting prices are shown per person: the cheapest 2-guest cabin price
