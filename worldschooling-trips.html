@@ -582,8 +582,8 @@ window.TripsPage = (function(){
   // cabin category and party size (2-4), the prices of every cruise in it
   // added up (only when every cruise offers it, not sold out), divided by the
   // guests, cheapest of those. Sold out if any of its cruises is.
-  // The journeys endpoint doesn't send the cruise line, but the journey's
-  // code starts with it ("BB-PC-..." = Princess), same code as cruiseLine.code.
+  // The journeys endpoint sends the first cruise's line code (cruiseLineCode, same code as cruiseLine.code);
+  // before 2026-11-22 it didn't, and the journey's address started with it ("BB-PC-..." = Princess).
   // The journeys endpoint only sends the 2-guest prices (and no ship), so each
   // cruise's full record comes from /cruises (fullCruises: "date|destination" -> cruise).
   function toJourneyCardModel(j, lineNameByCode, fullCruises){
@@ -616,7 +616,8 @@ window.TripsPage = (function(){
       photoLabel: (first.destination && last.destination) ? `${first.destination.split(" → ")[0]} → ${last.destination.split(" → ").pop()}` : "Back-to-back journey",
       heroImageUrl: j.heroImageUrl || null,
       regions: [...new Set(legs.map(l => l.region).filter(Boolean))],
-      cruiseLine: lineNameByCode[(j.slug.split("-")[1] || "").toUpperCase()] || null,
+      // the API sends the first cruise's line code; older answers didn't, then it's read from the old BB-PC-... address
+      cruiseLine: lineNameByCode[(j.cruiseLineCode || (/^BB-/i.test(j.slug) ? j.slug.split("-")[1] : "") || "").toUpperCase()] || null,
       ship: ships.length === 1 ? ships[0] : ships.length > 1 ? `${ships.length} ships` : null,
       href: `/journeys/${j.slug}`,
       tag: `${legs.length} cruises · back to back`,

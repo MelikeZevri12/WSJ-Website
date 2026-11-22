@@ -115,8 +115,8 @@ map {old_path} {old_site_target} {
         /trips/september-icon-of-the-seas-caribbean-roundtrip-cruise               /cruises/RC-19SEP2026-MIA-MIA
         /trips/october-transpacific-japan-cruise/                                  /cruises/RC-02OCT2026-LOS-TOK                          # date + place
         /trips/october-transpacific-japan-cruise                                   /cruises/RC-02OCT2026-LOS-TOK
-        /trips/october-japan-taiwan-china-cruise/                                  /journeys/BB-CE-29OCT2026-TOK-BEN                      # date + place
-        /trips/october-japan-taiwan-china-cruise                                   /journeys/BB-CE-29OCT2026-TOK-BEN
+        /trips/october-japan-taiwan-china-cruise/                                  /journeys/asia-extravaganza-cruise-oct-2026             # date + place
+        /trips/october-japan-taiwan-china-cruise                                   /journeys/asia-extravaganza-cruise-oct-2026
         /trips/november-southeast-asia-cruise/                                     /cruises/CE-12NOV2026-HON2-SIN                         # date + place
         /trips/november-southeast-asia-cruise                                      /cruises/CE-12NOV2026-HON2-SIN
         /trips/november-singapore-to-bali-cruise/                                  /cruises/CE-26NOV2026-SIN-BEN                          # date + place
@@ -145,10 +145,10 @@ map {old_path} {old_site_target} {
         /trips/nov-19-dec-22-south-america                                         /cruises/PC-19NOV2026-FOR-BUE
         /trips/october-asia-extravaganza/                                          /cruises/RC-02OCT2026-LOS-TOK                          # date + place
         /trips/october-asia-extravaganza                                           /cruises/RC-02OCT2026-LOS-TOK
-        /trips/january-may-grand-circle-world-cruise/                              /journeys/BB-PC-06JAN2027-FOR-LOS                      # date + place
-        /trips/january-may-grand-circle-world-cruise                               /journeys/BB-PC-06JAN2027-FOR-LOS
-        /trips/sep-14-asia-australia-new-zealand/                                  /journeys/BB-PC-14SEP2027-TOK2-AUC                     # date + place
-        /trips/sep-14-asia-australia-new-zealand                                   /journeys/BB-PC-14SEP2027-TOK2-AUC
+        /trips/january-may-grand-circle-world-cruise/                              /journeys/grand-circle-world-cruise-jan-2027            # date + place
+        /trips/january-may-grand-circle-world-cruise                               /journeys/grand-circle-world-cruise-jan-2027
+        /trips/sep-14-asia-australia-new-zealand/                                  /journeys/asia-australia-new-zealand-cruise-sep-2027    # date + place
+        /trips/sep-14-asia-australia-new-zealand                                   /journeys/asia-australia-new-zealand-cruise-sep-2027
         /trips/september-hawaii-tahiti-fiji-new-zealand-cruise/                    /cruises/CE-20SEP2026-VAN-HON                          # date + place
         /trips/september-hawaii-tahiti-fiji-new-zealand-cruise                     /cruises/CE-20SEP2026-VAN-HON
         /trips/march-morocco-family-journey/                                       /land-trips/morocco-family-journey                     # land trip

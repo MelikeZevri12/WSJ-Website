@@ -272,7 +272,7 @@
   .cs-list{
   display:none;position:absolute;z-index:400;left:-15px;top:calc(100% + 8px);min-width:200px;margin:0;padding:4px;list-style:none;
   background:var(--white);border:1px solid var(--line);border-radius:4px;
-  box-shadow:0 8px 24px rgba(10,18,26,0.18);max-height:320px;overflow:auto;
+  box-shadow:0 8px 24px rgba(10,18,26,0.18);max-height:min(480px, calc(100vh - 160px));overflow:auto;
   }
   .sb-field .cs-list{left:-16px;top:calc(100% + 16px);}
   .mini-picker .cs-list{left:0;top:calc(100% + 4px);}
@@ -1126,7 +1126,11 @@ function portShortName(port){ return port ? port.split(',')[0].replace(/ \(.*\)/
 function toLeg(c, families){
   const ends = destinationEnds(c.destination);
   const start = c.departureDate.slice(0, 10);
-  const end = c.nights != null ? isoPlusDays(start, c.nights) : (c.stops.length ? c.stops[c.stops.length - 1].date.slice(0, 10) : start);
+  // Arrival day = the itinerary's last stop (local date). Start + nights is only the fallback: a cruise that crosses
+  // the International Date Line arrives a day later or earlier than that (Los Angeles -> Sydney lands Feb 27, not
+  // Feb 26; Tokyo -> Vancouver lands May 11, not May 12). The number of nights itself comes from c.nights.
+  const lastStop = c.stops.length ? c.stops[c.stops.length - 1].date.slice(0, 10) : null;
+  const end = lastStop && lastStop > start ? lastStop : (c.nights != null ? isoPlusDays(start, c.nights) : start);
   // pricing: price, or null when it can't be booked. soldOut tells the two
   // "null" cases apart (sold out vs. no price entered yet) - see noPriceLabel.
   // listed: the price entered for the cabin even when it shows sold out. The WHOLE journey
@@ -1148,6 +1152,7 @@ function toLeg(c, families){
     from: ends ? ends[0] : portShortName(c.departurePort?.name),
     to: ends ? ends[1] : portShortName(c.arrivalPort?.name),
     start, end,
+    nights: c.nights,
     // Add-ons and Individual cruises are never sold on their own - no page.
     url: c.isAddOn || c.isIndividual ? null : `/cruises/${encodeURIComponent(c.slug || c.businessId)}`,
     connector: !!c.isAddOn,
@@ -1181,7 +1186,8 @@ async function legFamilies(cruiseId){
 // ---------- helpers ----------
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function d(iso){ const [y,m,dd] = iso.split('-').map(Number); return new Date(y, m-1, dd); }
-function nightsOf(l){ return Math.round((d(l.end) - d(l.start)) / 86400000); }
+// the cruise's own number of nights (the dates can differ by a day across the International Date Line)
+function nightsOf(l){ return l.nights != null ? l.nights : Math.round((d(l.end) - d(l.start)) / 86400000); }
 function fmtDate(iso){ const x = d(iso); return `${MON[x.getMonth()]} ${x.getDate()}`; }
 function fmtRange(a, b){
   const s = d(a), e = d(b);
@@ -2247,6 +2253,11 @@ async function loadJourney(){
     return;
   }
   JOURNEY = group;
+  // An old address (/journeys/BB-PC-06JAN2027-FOR-LOS, before 2026-11-22) opened this journey: show its current one
+  // (made from the marketing title, e.g. /journeys/grand-circle-world-cruise-jan-2027), keeping ?from=&to= and the #.
+  if(group.slug && group.slug !== slug){
+    try{ history.replaceState(null, '', `/journeys/${encodeURIComponent(group.slug)}${location.search}${location.hash}`); }catch(err){}
+  }
   const families = await Promise.all(group.cruises.map(c => legFamilies(c.id)));
   LEGS = group.cruises.map((c, i) => toLeg(c, families[i]));
   try {

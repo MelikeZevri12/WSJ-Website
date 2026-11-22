@@ -9,7 +9,7 @@
 // The stretch shows exactly the cabin types listed here: types left out (Mini Suite) don't show for it.
 // The "1 or 2 guests" price from the cruise line goes under 2.
 window.JOURNEY_PRICES = {
-  'BB-PC-06JAN2027-FOR-LOS': [ // Grand Circle World Cruise
+  'grand-circle-world-cruise-jan-2027': [ // Grand Circle World Cruise
     {
       from: '2027-01-21', to: '2027-05-15', // Los Angeles -> Los Angeles (cruises 2 to 7)
       prices: {
@@ -20,3 +20,6 @@ window.JOURNEY_PRICES = {
     },
   ],
 };
+// The same journey under its old address (journey addresses come from the title since 2026-11-22), for the time
+// between the website update and the cruise system's rename.
+window.JOURNEY_PRICES['BB-PC-06JAN2027-FOR-LOS'] = window.JOURNEY_PRICES['grand-circle-world-cruise-jan-2027'];
