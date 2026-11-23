@@ -306,7 +306,7 @@ function routeHash(){
     if (r) { openDetails(r.id); return true; }
     S.tab = 'website'; render(); toast('That link belongs to a sandbox in another browser. Open it in the browser where you sent the request.'); return true;
   }
-  if ((m = h.match(/^request-(r\d+)$/)) && S.requests.some((x) => x.id === m[1])) { S.tab = 'dashboard'; S.drawer = m[1]; render(); return true; }
+  if ((m = h.match(/^request-(r\d+)$/)) && S.requests.some((x) => x.id === m[1])) { openInDashboard(m[1]); return true; }
   return false;
 }
 
@@ -326,6 +326,7 @@ function render(){
   renderTabs();
   const el = document.getElementById('screen');
   el.innerHTML = S.tab === 'website' ? renderWebsite() : S.tab === 'booking' ? renderInbox('booking') : S.tab === 'family' ? renderInbox('family') : renderDashboard();
+  if (S.tab === 'dashboard') fillDashFrame();
   renderDrawer();
   save();
 }
@@ -517,57 +518,50 @@ function sendReply(){
 }
 
 // ---------- dashboard ----------
-const FILTERS = [['open', 'Needs action'], ['received', 'Requested'], ['pricing', 'Pricing questions'], ['details', 'Details added'], ['no_response', 'No response'], ['booked', 'Booked'], ['all', 'All']];
-function statusPill(r){ if (r.cancelled) return '<span class="pill p-cancel">Cancelled</span>'; return r.status === 'booked' ? '<span class="pill p-booked">Booked</span>' : r.status === 'no_response' ? '<span class="pill p-noresp">No response</span>' : '<span class="pill p-requested">Requested</span>'; }
-function typePill(r){ if (r.source === 'staff') return '<span class="pill p-staff">Added by team</span>'; if (r.detailsAddedAt) return '<span class="pill p-details">Details added</span>'; return r.requestType === 'pricing' ? '<span class="pill p-pricing">Pricing</span>' : ''; }
+// The Cruise Team dashboard screen: a copy of the live dashboard (same styles and layout) in sandbox-dashboard.html,
+// shown in a frame. It reads and changes these same made-up requests through window.SB below.
 function renderDashboard(){
-  const f = S.dashFilter;
-  const rows = S.requests.filter((r) => f === 'all' ? true : f === 'open' ? r.status === 'received' && !r.cancelled : f === 'pricing' ? r.requestType === 'pricing' && r.status !== 'booked' : f === 'details' ? !!r.detailsAddedAt : r.status === f)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  return `<div class="dash-bar"><div class="filters" role="group" aria-label="Show">${FILTERS.map(([id, label]) => `<button type="button" class="filter" aria-pressed="${f === id}" data-filter="${id}">${label}</button>`).join('')}</div>
-    <button type="button" class="btn btn-primary" data-act="addBooking">+ Add Booking</button></div>
-    <div class="card table-wrap"><table class="req"><thead><tr><th>Lead passenger</th><th>Cruise</th><th>Party</th><th>Status</th><th>Received</th></tr></thead><tbody>
-    ${rows.map((r) => `<tr class="row ${S.dashSeen.has(r.id) ? '' : 'is-new'}" data-open="${r.id}" tabindex="0"><td><div class="name">${esc(fullName(r))} ${typePill(r)}</div><div class="sub">${esc(r.lead.email)}</div></td>
-      <td>${r.cruises.map((c) => `<div>${esc(cruise(c).name)}</div><div class="sub">${fmtDate(cruise(c).date)}</div>`).join('')}${r.cruises.length > 1 ? '<span class="pill p-linked">Back to back</span>' : ''}</td>
-      <td>${r.travelers} <span class="sub">(${r.kidAges.length} kids)</span></td><td>${statusPill(r)}</td><td class="sub">${fmtTime(r.createdAt)}</td></tr>`).join('') || `<tr><td colspan="5" class="empty">Nothing in this view.</td></tr>`}
-    </tbody></table></div>
-    <p class="hint" style="margin-top:10px">A blue edge on the left marks requests nobody has opened yet. Click a row to open it.</p>`;
+  // No src: the website sends X-Frame-Options: DENY (no page of it may be framed, a safety rule), so fillDashFrame()
+  // fetches the page and writes it in with srcdoc, which that rule doesn't apply to.
+  return `<iframe id="dashFrame" title="Cruise Team dashboard (sandbox copy)"
+    style="width:100%;height:max(640px, calc(100vh - 190px));border:1px solid var(--line);border-radius:10px;background:#fff;display:block"></iframe>`;
 }
-function renderDrawer(){
-  const host = document.getElementById('overlay');
-  if (!S.drawer) { host.innerHTML = ''; return; }
-  const r = S.requests.find((x) => x.id === S.drawer);
-  const rows = [['Request', r.source === 'staff' ? 'Added by the team' : r.requestType === 'pricing' ? 'Pricing & availability question' : 'Book my spot now'],
-    ['Cruise', cruiseLine(r.cruises)], ['Travelers', travelersText(r)], ['Kid ages', r.kidAges.join(', ') || 'No kids'],
-    ...(r.requestType === 'pricing' || r.detailsAddedAt ? [['Passenger details', r.detailsAddedAt ? `Added ${fmtTime(r.detailsAddedAt)}` : (needsDetails(r) ? 'Not added yet' : 'Sent with the request')]] : []),
-    ['Email', r.lead.email], ['Phone', r.lead.phone || '—'], ['Best way to reach', r.lead.contact || '—'], ['DOB', r.lead.dob || '—'], ['Gender', r.lead.gender || '—'], ['Citizenship', r.lead.citizenship || '—'],
-    ['Cabin choice', r.cabins.join(', ') || '—'], ['Heard about us', r.hear || '—'], ...(r.bookingNumber ? [['Booking ID', r.bookingNumber]] : [])];
-  const showLink = r.token && r.requestType === 'pricing' && !r.detailsAddedAt && r.status !== 'booked';
-  host.innerHTML = `<div class="drawer-back" data-act="closeDrawer"><aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
-    <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><h3 id="drawerTitle">${esc(fullName(r))}</h3><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${statusPill(r)} ${typePill(r)}</div></div>
-    <button type="button" class="btn btn-small" data-act="closeDrawer" aria-label="Close">Close</button></div>
-    <div class="section"><div class="label">Request details</div><div class="kv">${rows.map(([k, v]) => `<span>${k}</span><span>${esc(v)}</span>`).join('')}</div>
-    ${r.comments ? `<div class="label">Comments</div><p style="margin:4px 0 0">${esc(r.comments)}</p>` : ''}</div>
-    <div class="section"><div class="label">Passengers</div><div class="kv"><span>${esc(fullName(r))}</span><span>Lead</span>${r.passengers.map((p) => `<span>${esc(p.name)}</span><span>${esc([p.dob, p.gender, p.citizenship].filter(Boolean).join(' · ') || '—')}</span>`).join('')}</div></div>
-    ${showLink ? `<div class="section"><div class="label">Their booking form link</div><div class="linkbox"><span>${esc(linkFor(r))}</span></div>
-      <div class="actions"><button type="button" class="btn btn-small" data-act="copyLink" data-id="${r.id}">Copy Their Booking Form Link</button><button type="button" class="btn-text" data-act="openAsFamily" data-id="${r.id}">Open it as the family</button></div>
-      <p class="hint">Their personal link to add the passenger details. Filling it in updates this same request.</p></div>` : ''}
-    <div class="section"><div class="label">Status</div><div class="actions">
-      ${r.status !== 'booked' ? `<button type="button" class="btn btn-primary btn-small" data-act="markBooked" data-id="${r.id}">Mark as Booked</button>` : ''}
-      ${r.status === 'received' ? `<button type="button" class="btn btn-small" data-act="markNoResp" data-id="${r.id}">No response</button>` : ''}
-      ${r.status !== 'received' ? `<button type="button" class="btn btn-small" data-act="markReq" data-id="${r.id}">Back to Requested</button>` : ''}
-      <button type="button" class="btn btn-small" data-act="toggleCancel" data-id="${r.id}">${r.cancelled ? 'Undo cancel' : 'Cancel'}</button></div>
-      <div id="bookIdBox" hidden><div class="field" style="margin-top:10px"><label for="bookId">Booking ID from the cruise line</label><input id="bookId" inputmode="numeric"></div>
-      <button type="button" class="btn btn-primary btn-small" data-act="confirmBooked" data-id="${r.id}">Save as Booked</button></div></div>
-    <div class="section"><div class="label">Team notes</div><div class="field" style="margin-top:6px"><textarea id="notes" rows="3" data-notes="${r.id}" aria-label="Team notes">${esc(r.notes || '')}</textarea></div></div>
-  </aside></div>`;
-  S.dashSeen.add(r.id); renderTabs();
+let DASH_HTML = null;
+async function fillDashFrame(){
+  const frame = document.getElementById('dashFrame');
+  if (!frame) return;
+  try {
+    if (!DASH_HTML) { const res = await fetch('/sandbox-dashboard'); if (!res.ok) throw new Error('status ' + res.status); DASH_HTML = await res.text(); }
+    if (document.getElementById('dashFrame') === frame) frame.srcdoc = DASH_HTML;
+  } catch (err) {
+    frame.srcdoc = '<p style="font-family:sans-serif;padding:30px">The dashboard copy could not be loaded. Check your connection and open this tab again.</p>';
+  }
 }
-function addStaffBooking(){
-  const r = { id: nextId(), cruises: [CRUISES[1].code], source: 'staff', requestType: null, status: 'booked', bookingNumber: '49' + Math.floor(Math.random() * 1e6), createdAt: new Date().toISOString(),
-    lead: { first: 'Ana', last: 'Kowalski', email: 'ana.k@example.com', phone: '', contact: '', dob: '1988-02-02', gender: 'Female', citizenship: 'Other' },
-    travelers: 1, kidAges: [], passengers: [], cabins: [], hear: '', comments: '', notes: 'Example of a booking the team types in by hand. No email goes out for these.' };
-  S.requests.unshift(r); S.dashSeen.add(r.id); S.drawer = r.id; render(); toast('Added an example team booking (no email goes out for these).');
+function renderDrawer(){ document.getElementById('overlay').innerHTML = ''; }
+function addStaffBooking({ code, first, last, email, bookingNumber }){
+  const r = { id: nextId(), cruises: [code], source: 'staff', requestType: null, status: 'booked', bookingNumber: bookingNumber || '', createdAt: new Date().toISOString(),
+    lead: { first, last, email, phone: '', contact: '', dob: '', gender: '', citizenship: '' },
+    travelers: 1, kidAges: [], passengers: [], cabins: [], hear: '', comments: '', notes: '' };
+  S.requests.unshift(r); S.dashSeen.add(r.id); renderTabs(); save();
+  toast('Booking added by the team. No email goes out for these.');
+}
+// what the dashboard frame uses
+window.SB = {
+  state: () => S,
+  cruises: CRUISES,
+  commit(){ renderTabs(); save(); },                       // after the dashboard changed a request
+  seen(id){ S.dashSeen.add(id); renderTabs(); save(); },   // a request was opened
+  takeOpen(){ const id = S.dashOpen; S.dashOpen = null; return id; },
+  addStaffBooking,
+  openAsFamily: (id) => openDetails(id),
+  linkFor: (r) => linkFor(r),
+  needsDetails: (r) => needsDetails(r),
+};
+function openInDashboard(id){
+  S.dashOpen = id;
+  const frame = document.getElementById('dashFrame');
+  if (S.tab === 'dashboard' && frame && frame.contentWindow && frame.contentWindow.sandboxOpen) { S.dashOpen = null; frame.contentWindow.sandboxOpen(id); return; }
+  go('dashboard');
 }
 
 // ---------- events ----------
@@ -600,9 +594,8 @@ document.addEventListener('click', async (e) => {
     case 'cancelReply': S.compose = null; return render();
     case 'sendReply': return sendReply();
     case 'openLink': { const req = S.requests.find((x) => x.token === t.dataset.token); return req ? openDetails(req.id) : toast('That link doesn’t match a request.'); }
-    case 'openInDash': S.drawer = t.dataset.id; S.tab = 'dashboard'; return render();
+    case 'openInDash': return openInDashboard(t.dataset.id);
     case 'closeDrawer': S.drawer = null; return render();
-    case 'addBooking': return addStaffBooking();
     case 'copyLink': try { await navigator.clipboard.writeText('https://' + linkFor(r)); toast('Link copied.'); } catch (err) { toast('Copying isn’t allowed here. Select the link above instead.'); } return;
     case 'openAsFamily': S.drawer = null; return openDetails(r.id);
     case 'markBooked': document.getElementById('bookIdBox').hidden = false; document.getElementById('bookId').focus(); return;
