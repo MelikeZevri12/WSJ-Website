@@ -229,11 +229,11 @@ const TRIP = {
   overview: {
     heading: 'Where history stops being a chapter in a book',
     hook: ["A captivating journey through the lands of pharaohs, rose-red cities and sweeping desert landscapes, where history, culture and family connection come alive."],
-    story: ["Kids have read about the pyramids. Here they stand at the foot of one. They sleep on a train rolling south through the Egyptian countryside, float down the Nile for three nights with a temple waiting around every bend, and walk through the Siq until Petra’s Treasury suddenly opens up in front of them.",
+    story: ["Kids have read about the pyramids. Here they stand at the foot of one. They fly south to Aswan, float down the Nile for three nights with a temple waiting around every bend, and walk through the Siq until Petra’s Treasury suddenly opens up in front of them.",
             "In between there are the moments nobody puts on a postcard: dinner with a Nubian family in Aswan, a home-cooked meal in a Cairo kitchen, a Jordanian cooking class, a jeep bouncing across the red sand of Wadi Rum. You’ll be doing all of it alongside other homeschooling and worldschooling families, with a tour leader and Egyptologist taking care of the details."],
     highlights: [
       {t:'Giza Pyramids & the Sphinx', d:'Your first up-close encounter with pharaonic history, plus the Egyptian Museum with its mummies and golden treasures.'},
-      {t:'Overnight sleeper train', d:'Two-berth cabins that turn into bunk beds, with dinner and breakfast on board. The kids will talk about this one for years.'},
+      {t:'Khan el-Khalili & El Fishawy Café', d:'Wander the lanes of Cairo’s old bazaar, then sip tea at the historic café that has welcomed visitors for over two centuries.'},
       {t:'Aswan & Nubian culture', d:'Philae Temple on its island, then dinner with a local Nubian family to learn about their life and traditions.'},
       {t:'Three nights on the Nile', d:'A family-friendly ship with a rooftop deck, a felucca sail, and a guided temple visit with your Egyptologist almost every day: Kom Ombo, Karnak and more.'},
       {t:'Luxor & the Valley of the Kings', d:'Royal tombs, Hatshepsut’s Temple and the Colossi of Memnon on Luxor’s West Bank.'},
@@ -244,7 +244,7 @@ const TRIP = {
     leaders: 'Worldschooling adventures are a perfect opportunity to spend time with like-minded families, make deep connections and learn from each other. An English-speaking tour leader travels with the group, and all families join a WhatsApp group before the trip to get to know each other.',
     pillars: [
       {t:'Travel with built-in friends', d:'Kids and adults find their people fast, without having to organize it.'},
-      {t:'Two countries, zero logistics', d:'Trains, flights, the Nile cruise, hotels and guides are all arranged. You just show up and explore.'},
+      {t:'Two countries, zero logistics', d:'Flights, the Nile cruise, hotels and guides are all arranged. You just show up and explore.'},
       {t:'Your family, your pace', d:'Join everything or take a quiet afternoon. Nobody has to do it all.'},
     ],
     testimonials: [],
@@ -254,7 +254,6 @@ const TRIP = {
   activities: [],
   stays: {
     'Pharaohs Hotel':             {where:'Cairo', type:'Hotel'},
-    'Sleeper train':              {where:'Cairo to Aswan', type:'Two-berth cabins'},
     'Obelisk Nile Hotel':         {where:'Aswan', type:'Hotel'},
     'Tower Prestige Nile Cruise': {where:'Aswan to Luxor', type:'Nile cruise ship'},
     'Emilio Hotel':               {where:'Luxor', type:'Hotel'},
@@ -262,7 +261,7 @@ const TRIP = {
     'La Maison Petra':            {where:'Petra', type:'Hotel'},
   },
   food: { notes: [] },
-  included: ['Scheduled group activities and daily experiences', 'An English-speaking tour leader, plus an Egyptologist guide for the temple visits', 'A like-minded group of worldschooling families', 'A WhatsApp group to get to know each other before and during the trip', '10 hotel nights, 1 night on the sleeper train and 3 nights on the Nile cruise', 'Air-conditioned transportation throughout, the sleeper train from Cairo to Aswan, and flights from Luxor to Cairo and Cairo to Amman', 'Listed activities and entrance fees', 'Meals listed in the itinerary: 14 breakfasts, 4 lunches and 10 dinners'],
+  included: ['Scheduled group activities and daily experiences', 'An English-speaking tour leader, plus an Egyptologist guide for the temple visits', 'A like-minded group of worldschooling families', 'A WhatsApp group to get to know each other before and during the trip', '11 hotel nights and 3 nights on the Nile cruise', 'Air-conditioned transportation throughout, and flights from Cairo to Aswan, Luxor to Cairo and Cairo to Amman', 'Listed activities and entrance fees', 'Meals listed in the itinerary: 14 breakfasts, 4 lunches and 10 dinners'],
   notIncluded: ['International flights', 'Arrival and departure transfers', 'Airport taxes and required visas', 'Late hotel check-outs', 'Meals and drinks not listed in the itinerary, and alcoholic drinks with included meals', 'Tips for leaders, guides and drivers', 'Optional activities and personal expenses', 'Travel insurance, required for all participants (we recommend <a href="https://www.notion.so/Travel-Insurance-Guide-Faye-vs-SafetyWing-3334ff0a052380f5abedc5605a762ddc?source=copy_link" target="_blank" rel="noopener">SafetyWing or Faye</a>)'],
   policy: {
     currency: 'US$',   // everyone pays the departure price (the old $999 rate for kids 3 and under was removed 2026-11-11; a new kids' rate isn't decided yet)
@@ -281,7 +280,7 @@ const TRIP = {
 const PHOTO_DIR = '/images/land-trips/egypt-jordan/';
 const PHOTOS = {
   'Giza Pyramids & the Sphinx': ['giza-pyramid.webp', 'Smiling in front of a pyramid at Giza'],
-  'Overnight sleeper train': ['sleeper-train.webp', 'Kids playing cards in a sleeper train cabin'],
+  'Khan el-Khalili & El Fishawy Café': ['cairo-citadel-mosque.webp', 'The Muhammad Ali Mosque in Cairo'],
   'Aswan & Nubian culture': ['aswan-market-street.webp', 'A colorful market street in Aswan'],
   'Three nights on the Nile': ['felucca-on-the-nile.webp', 'Relaxing on a felucca on the Nile'],
   'Luxor & the Valley of the Kings': ['hatshepsut-temple.webp', 'Walking through Hatshepsut’s Temple in Luxor'],
@@ -346,8 +345,8 @@ applyTheme(TRIP.theme);
 const ITINERARY = [
   {days:'1', title:'Welcome to Egypt', photo:null, photoLabel:'Cairo at dusk', stay:'Pharaohs Hotel', nights:1, meals:{d:1}, text:"Arrive in Cairo and settle into your hotel. Enjoy a welcome dinner at a local restaurant and meet your fellow worldschooling families."},
   {days:'2', title:'Cairo & Giza', photo:null, photoLabel:'The Pyramids of Giza', stay:'Pharaohs Hotel', nights:1, meals:{b:1}, text:"Explore the Egyptian Museum and marvel at ancient mummies. Visit the Giza Pyramids and Sphinx for your first up-close encounter with pharaonic history."},
-  {days:'3', title:'Cairo to Aswan', photo:null, photoLabel:'Khan el-Khalili Bazaar', stay:'Sleeper train', nights:1, meals:{b:1, d:1}, text:"Experience Cairo’s bustling Khan el-Khalili Bazaar and enjoy tea or coffee at the historic El Fishawy Café. In the evening, board the overnight sleeper train to Aswan."},
-  {days:'4', title:'Aswan & Philae Temple', photo:null, photoLabel:'Philae Temple', stay:'Obelisk Nile Hotel', nights:1, meals:{b:1, d:1}, text:"Visit the stunning Philae Temple on Philae Island. Share a memorable dinner with a local Nubian family and learn about their culture."},
+  {days:'3', title:'Cairo’s old bazaar', photo:null, photoLabel:'Khan el-Khalili Bazaar', stay:'Pharaohs Hotel', nights:1, meals:{b:1, d:1}, text:"Experience Cairo’s bustling Khan el-Khalili Bazaar and enjoy tea or coffee at the historic El Fishawy Café."},
+  {days:'4', title:'Fly to Aswan & Philae Temple', photo:null, photoLabel:'Philae Temple', stay:'Obelisk Nile Hotel', nights:1, meals:{b:1, d:1}, text:"Fly from Cairo to Aswan in the morning, then visit the stunning Philae Temple on Philae Island. Share a memorable dinner with a local Nubian family and learn about their culture."},
   {days:'5', title:'Nile cruise begins', photo:null, photoLabel:'Felucca on the Nile', stay:'Tower Prestige Nile Cruise', nights:1, meals:{b:1, l:1, d:1}, text:"Board your Nile cruise and enjoy a relaxing felucca sail around nearby islands. Begin guided excursions with your expert Egyptologist."},
   {days:'6', title:'Kom Ombo Temple', photo:null, photoLabel:'Kom Ombo Temple', stay:'Tower Prestige Nile Cruise', nights:1, meals:{b:1, l:1, d:1}, text:"Visit Kom Ombo Temple, dedicated to the gods Sobek and Horus. Observe riverbank wildlife and soak in the scenery of the Nile."},
   {days:'7', title:'Karnak Temple', photo:null, photoLabel:'Karnak Temple', stay:'Tower Prestige Nile Cruise', nights:1, meals:{b:1, l:1, d:1}, text:"Arrive in Luxor and tour the magnificent Karnak Temple complex. Learn about the temple’s history and its role in ancient Egyptian religion."},
