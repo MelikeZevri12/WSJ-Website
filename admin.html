@@ -1150,6 +1150,7 @@
         <div class="admin-field">
           <label for="hostBioInput">About the Host</label>
           <textarea id="hostBioInput" rows="5" placeholder="A few sentences about the host. Links (https://...) become clickable."></textarea>
+          <div class="link-helper" data-for="hostBioInput"></div>
         </div>
         </div>
 
@@ -1162,6 +1163,7 @@
         <div class="admin-field">
           <label for="extraFaqAnswerInput">Answer</label>
           <textarea id="extraFaqAnswerInput" rows="4" placeholder="Links (https://...) become clickable."></textarea>
+          <div class="link-helper" data-for="extraFaqAnswerInput"></div>
         </div>
       </div>
 
@@ -5343,6 +5345,47 @@ document.querySelectorAll('dialog').forEach((dialog) => {
     const closeBtn = dialog.querySelector('.modal-close');
     if (closeBtn) closeBtn.click(); else dialog.close();
   });
+});
+
+// "Link selected words" under the host bio and the extra FAQ answer (since 2026-11-29): select words in the text, click,
+// paste the web address -> the words become [words](https://...), which the cruise page shows as a link (see
+// renderLinkedParagraphs in cruise-detail.html). Typing that format by hand works too.
+document.querySelectorAll('.link-helper').forEach((box) => {
+  const area = document.getElementById(box.dataset.for);
+  box.innerHTML = `
+    <button type="button" class="btn btn-outline btn-sm" data-link-start style="margin-top:8px;">Link selected words</button>
+    <div data-link-form hidden style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <span class="admin-hint" style="margin:0;" data-link-words></span>
+      <input type="url" placeholder="https://..." data-link-url style="flex:1;min-width:220px;">
+      <button type="button" class="btn btn-primary btn-sm" data-link-add>Add link</button>
+      <button type="button" class="btn btn-outline btn-sm" data-link-cancel>Cancel</button>
+    </div>
+    <div class="admin-hint" data-link-msg>To link words: select them in the text above, then click Link selected words.</div>`;
+  const form = box.querySelector('[data-link-form]'), msg = box.querySelector('[data-link-msg]'), url = box.querySelector('[data-link-url]');
+  let range = null;
+  box.querySelector('[data-link-start]').addEventListener('click', () => {
+    const start = area.selectionStart, end = area.selectionEnd;
+    const words = area.value.slice(start, end).trim();
+    if (!words || words.includes('\n')) { msg.textContent = 'First select the words to link (on one line) in the text above.'; return; }
+    range = { start, end, words };
+    box.querySelector('[data-link-words]').textContent = `Link “${words}” to:`;
+    form.hidden = false; msg.textContent = ''; url.value = ''; url.focus();
+  });
+  const close = () => { form.hidden = true; range = null; msg.textContent = 'To link words: select them in the text above, then click Link selected words.'; };
+  box.querySelector('[data-link-cancel]').addEventListener('click', close);
+  const add = () => {
+    let address = url.value.trim();
+    if (address && !/^https?:\/\//i.test(address)) address = 'https://' + address;
+    if (!/^https?:\/\/[^\s)]+\.[^\s)]+$/i.test(address)) { msg.textContent = 'That web address doesn’t look right (e.g. https://example.com).'; return; }
+    const before = area.value.slice(0, range.start), after = area.value.slice(range.end);
+    const lead = area.value.slice(range.start, range.end).match(/^\s*/)[0], trail = area.value.slice(range.start, range.end).match(/\s*$/)[0];
+    area.value = `${before}${lead}[${range.words}](${address})${trail}${after}`;
+    area.dispatchEvent(new Event('input', { bubbles: true }));   // keeps the cruise form's saved state in step
+    const words = range.words;
+    close(); msg.textContent = `Linked “${words}”. Save the cruise to put it live.`;
+  };
+  box.querySelector('[data-link-add]').addEventListener('click', add);
+  url.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
 });
 </script>
 <script src="/js/nav.js"></script>

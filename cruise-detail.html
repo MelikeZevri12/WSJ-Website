@@ -1067,9 +1067,18 @@ function renderParagraphs(containerId, text){
 }
 
 // Same as renderParagraphs, but web addresses (https://...) become links that open in a new tab.
+// Host bio / extra FAQ answer: one paragraph per line. [some words](https://...) links those words (written by the admin's
+// "Link selected words" button, since 2026-11-29); a bare https://... address also becomes a link, as before.
 function renderLinkedParagraphs(container, text){
-  container.innerHTML = (text || '').split('\n').map((p) => p.trim()).filter(Boolean)
-    .map((p) => `<p>${escapeHtml(p).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\/(www\.)?/, '')}</a>`)}</p>`).join('');
+  container.innerHTML = (text || '').split('\n').map((p) => p.trim()).filter(Boolean).map((p) => {
+    const links = [];
+    let html = escapeHtml(p).replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (m, words, url) => {
+      links.push(`<a href="${url}" target="_blank" rel="noopener">${words}</a>`);
+      return `\u0000${links.length - 1}\u0000`;
+    });
+    html = html.replace(/https?:\/\/[^\s<\u0000]+[^\s<.,;:!?)\u0000]/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\/(www\.)?/, '')}</a>`);
+    return `<p>${html.replace(/\u0000(\d+)\u0000/g, (m, i) => links[+i])}</p>`;
+  }).join('');
 }
 
 // Hosted cruise (Cruise Type "Hosted Cruise" in the dashboards): "Meet Your Host" first under the
