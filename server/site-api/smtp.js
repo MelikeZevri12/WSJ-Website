@@ -50,9 +50,13 @@ const wrap76 = (s) => s.replace(/.{1,76}/g, '$&\r\n');
 const header = (s) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${b64(s)}?=`);
 
 // unsubscribe: a https link that unsubscribes with one click (RFC 8058); mail apps show it as their own "Unsubscribe" button
-function buildMessage({ from, fromName, to, replyTo, subject, text, html, unsubscribe }) {
+// messageId / inReplyTo / references (optional, "<...@...>" form): email threading. A reply that names the email it
+// answers (In-Reply-To + References) is shown with it as one conversation in Outlook, Gmail, Yahoo, Apple Mail.
+const MSG_ID = /^<[^<>\s@]+@[^<>\s@]+>$/;
+function buildMessage({ from, fromName, to, replyTo, subject, text, html, unsubscribe, messageId, inReplyTo, references }) {
   const boundary = 'wsj-' + crypto.randomBytes(12).toString('hex');
   const domain = from.split('@')[1] || 'localhost';
+  const refs = String(references || '').split(/\s+/).filter((r) => MSG_ID.test(r)).slice(-20);
   return [
     `From: ${header(fromName)} <${from}>`,
     `To: <${to}>`,
@@ -60,7 +64,9 @@ function buildMessage({ from, fromName, to, replyTo, subject, text, html, unsubs
     ...(unsubscribe ? [`List-Unsubscribe: <${unsubscribe}>`, 'List-Unsubscribe-Post: List-Unsubscribe=One-Click'] : []),
     `Subject: ${header(subject)}`,
     `Date: ${new Date().toUTCString().replace('GMT', '+0000')}`,
-    `Message-ID: <${crypto.randomUUID()}@${domain}>`,
+    `Message-ID: ${MSG_ID.test(messageId || '') ? messageId : `<${crypto.randomUUID()}@${domain}>`}`,
+    ...(MSG_ID.test(inReplyTo || '') ? [`In-Reply-To: ${inReplyTo}`] : []),
+    ...(refs.length ? [`References: ${refs.join(' ')}`] : []),
     'MIME-Version: 1.0',
     `Content-Type: multipart/alternative; boundary="${boundary}"`,
     '',

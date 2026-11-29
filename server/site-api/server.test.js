@@ -282,6 +282,13 @@ test('sandbox emails: only to the test addresses, marked [Sandbox], off without 
     assert.equal(ok.status, 200);
     assert.equal(sent[0].to, 'tester@example.com'); assert.equal(sent[0].subject, '[Sandbox] Pricing Question'); assert.equal(sent[0].replyTo, 'tester@example.com');
     assert.match(sent[0].html, /practice only/);
+    // threading: a reply names the email it answers and keeps its subject
+    await s.call('POST', '/sandbox/email', { subject: 'Re: [REQ-1047] Pricing Question', text: 'Hi', messageId: '<b@x.test>', inReplyTo: '<a@x.test>', references: '<a@x.test> bad-id' }, null);
+    const reply = sent[sent.length - 1];
+    assert.equal(reply.subject, 'Re: [Sandbox] [REQ-1047] Pricing Question');
+    assert.deepEqual([reply.messageId, reply.inReplyTo, reply.references], ['<b@x.test>', '<a@x.test>', '<a@x.test>']);
+    const raw = require('./smtp').buildMessage({ from: 'f@x.test', to: 't@x.test', subject: 's', text: 't', html: 'h', ...reply });
+    assert.match(raw, /\r\nMessage-ID: <b@x\.test>\r\nIn-Reply-To: <a@x\.test>\r\nReferences: <a@x\.test>\r\n/);
     assert.equal((await s.call('POST', '/sandbox/email', { to: 'someone-else@example.com', subject: 'x', text: 'y' }, null)).status, 400);
     await s.call('POST', '/sandbox/email', { subject: 'x', text: 'y', replyTo: 'stranger@example.com' }, null);
     assert.equal(sent[1].replyTo, '');   // a reply-to outside the test addresses is dropped
@@ -292,6 +299,41 @@ test('sandbox emails: only to the test addresses, marked [Sandbox], off without 
     for (let i = 0; i < 4; i++) last = await s.call('POST', '/sandbox/email', { subject: 'x', text: 'y' }, null);
     assert.equal(last.status, 429);
   } finally { await s.close(); await off.close(); }
+});
+
+test('Coming Soon trips: public list only shows switched-on ones, staff add/change them, photos and share pages', async () => {
+  const s = await start(null, { seedDir: path.join(__dirname, 'seed') });
+  try {
+    const pub = (await s.call('GET', '/coming-soon', null, null)).body;
+    assert.deepEqual(pub.map((t) => t.slug), ['japan-cherry-blossoms', 'classroom-antarctica', 'maldives-ocean-life', 'marine-biology-in-tahiti', 'sailing-in-tahiti', 'nature-camp-in-austria']);
+    assert.equal((await s.call('GET', '/coming-soon?all=1', null, null)).status, 401);
+    const all = (await s.call('GET', '/coming-soon?all=1')).body;
+    assert.equal(all.length, 10); assert.equal(all.filter((t) => !t.show).length, 4);
+    // writes need the staff login
+    assert.equal((await s.call('POST', '/coming-soon', { name: 'Iceland Northern Lights', show: true }, null)).status, 401);
+    // add one with a photo
+    const png = 'data:image/png;base64,' + Buffer.from('fake-png-bytes').toString('base64');
+    const added = await s.call('POST', '/coming-soon', { name: 'Iceland Northern Lights', show: true, photoData: png });
+    assert.equal(added.status, 201); assert.equal(added.body.slug, 'iceland-northern-lights');
+    assert.match(added.body.photo, /^\/site-api\/coming-soon\/photo\/iceland-northern-lights-[0-9a-f]{8}\.png$/);
+    const photo = await fetch(s.base + added.body.photo.replace('/site-api', ''));
+    assert.equal(photo.status, 200); assert.equal(photo.headers.get('content-type'), 'image/png');
+    // same name again gets its own slug; switching off hides it; renaming keeps the slug
+    assert.equal((await s.call('POST', '/coming-soon', { name: 'Iceland Northern Lights', show: false })).body.slug, 'iceland-northern-lights-2');
+    const renamed = await s.call('PUT', `/coming-soon/${added.body.id}`, { name: 'Iceland Aurora Week', show: false });
+    assert.equal(renamed.body.slug, 'iceland-northern-lights'); assert.equal(renamed.body.name, 'Iceland Aurora Week');
+    assert.ok(!(await s.call('GET', '/coming-soon', null, null)).body.some((t) => t.slug === 'iceland-northern-lights'));
+    assert.equal((await s.call('POST', '/coming-soon', { name: 'x', show: true })).status, 400);
+    assert.equal((await s.call('PUT', '/coming-soon/cs-nope', { show: true })).status, 404);
+    // the share page: its own title + photo, then on to the home page's waitlist
+    const link = await fetch(`${s.base}/coming-soon/link/japan-cherry-blossoms`);
+    const html = await link.text();
+    assert.equal(link.status, 200);
+    assert.match(html, /og:title" content="Cherry Blossoms Japan Retreat: Join the Waitlist"/);
+    assert.match(html, /og:image" content="https:\/\/worldschoolingjourneys\.com\/images\/site\/coming-soon-japan/);
+    assert.match(html, /url=\/\?waitlist=japan-cherry-blossoms/);
+    assert.equal((await fetch(`${s.base}/coming-soon/link/no-such-trip`)).status, 404);
+  } finally { await s.close(); }
 });
 
 test('a failed send is not marked, and missing mail settings give a clear message', async () => {

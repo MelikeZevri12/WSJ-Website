@@ -17,6 +17,12 @@
 // JWT_SECRET (read from ~/apps/site-api/.env, copied from the cruise API's .env
 // on the server). It never sees or stores the password.
 //
+//   GET    /site-api/coming-soon                      public: the Coming Soon trips shown in the carousel (coming-soon.js)
+//   GET    /site-api/coming-soon?all=1                staff login: every Coming Soon trip, shown or not
+//   POST   /site-api/coming-soon                      staff login: add one { name, show, photoData? }
+//   PUT    /site-api/coming-soon/:id                  staff login: change name / show / order / photo (the slug never changes)
+//   GET    /site-api/coming-soon/photo/:file          public: an uploaded Coming Soon photo
+//   GET    /site-api/coming-soon/link/:slug           public: the /coming-soon/<slug> share page (Caddy sends that address here)
 //   GET    /site-api/health
 //   GET    /site-api/testimonials[?category=cruise]   public
 //   POST   /site-api/testimonials                     staff login
@@ -53,6 +59,7 @@ const crypto = require('crypto');
 const { renderBlackFridayEmail, saleTripsFor, SALE_TRIPS } = require('./bf-email');
 const { sendMail, mailConfig } = require('./smtp');
 const { createPreview } = require('./preview');
+const CS = require('./coming-soon');
 
 const CATEGORIES = ['cruise', 'land_trip', 'port_excursion', 'austria_retreat'];
 const MAX_BODY = 200 * 1024;
@@ -217,6 +224,7 @@ function createServer({ dataDir, seedDir, secret, mail = mailConfig(), mailer = 
   const testimonials = createStore(dataDir, 'testimonials', seedDir && path.join(seedDir, 'testimonials.json'));
   const signups = createStore(dataDir, 'signups', null);
   const messages = createStore(dataDir, 'messages', null);
+  const comingSoon = createStore(dataDir, 'coming-soon', seedDir && path.join(seedDir, 'coming-soon.json'));
   // sign-ups per visitor in the last hour (kept in memory only)
   const recent = new Map();
   const sandboxSent = new Map();   // sandbox emails per visitor in the last hour (memory only)
@@ -255,10 +263,10 @@ function createServer({ dataDir, seedDir, secret, mail = mailConfig(), mailer = 
     });
     res.end(JSON.stringify(body));
   }
-  function readBody(req) {
+  function readBody(req, max = MAX_BODY) {
     return new Promise((resolve, reject) => {
       let size = 0; const chunks = [];
-      req.on('data', (c) => { size += c.length; if (size > MAX_BODY) { reject(Object.assign(new Error('Too much data.'), { status: 413 })); req.destroy(); } else chunks.push(c); });
+      req.on('data', (c) => { size += c.length; if (size > max) { reject(Object.assign(new Error('Too much data.'), { status: 413 })); req.destroy(); } else chunks.push(c); });
       req.on('end', () => {
         try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); }
         catch { reject(Object.assign(new Error('That wasn\'t valid JSON.'), { status: 400 })); }
@@ -317,10 +325,72 @@ function createServer({ dataDir, seedDir, secret, mail = mailConfig(), mailer = 
       if (!subject || (!text && !html)) return send(res, 400, { message: 'A sandbox email needs a subject and a message.' });
       const note = 'Sent by the Booking Request Sandbox: practice only, not a real booking.';
       times.push(Date.now()); sandboxSent.set(ip, times);
-      await paced(() => mailer(mail, { to, replyTo, fromName: clip(body.fromName, 80) || 'Booking Request Sandbox', subject: `[Sandbox] ${subject}`,
+      // threading: the page gives each email its own Message-ID and points replies at the email they answer
+      const msgId = (v) => (/^<[^<>\s@]{1,120}@[^<>\s@]{1,120}>$/.test(String(v || '')) ? String(v) : '');
+      const references = String(body.references || '').split(/\s+/).map(msgId).filter(Boolean).slice(-20).join(' ');
+      await paced(() => mailer(mail, { to, replyTo, fromName: clip(body.fromName, 80) || 'Booking Request Sandbox',
+        messageId: msgId(body.messageId), inReplyTo: msgId(body.inReplyTo), references,
+        // "Re: [Sandbox] ..." keeps the same subject as the email it answers (Gmail threads only on matching subjects)
+        subject: /^re:\s*/i.test(subject) ? `Re: [Sandbox] ${subject.replace(/^re:\s*/i, '')}` : `[Sandbox] ${subject}`,
         text: `${text || 'Open this email in an app that shows HTML.'}\n\n${note}`,
         html: `${html || `<pre style="font-family:inherit;white-space:pre-wrap">${text.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</pre>`}<p style="font-size:12px;color:#8a8370;margin-top:24px">${note}</p>` }));
       return send(res, 200, { ok: true, to });
+    }
+
+    // ---- Coming Soon trips (coming-soon.js): public list, admin list + add/edit, photos, share-link pages ----
+    if (p === '/site-api/coming-soon' && req.method === 'GET') {
+      const rows = (await comingSoon.load()).slice().sort(CS.bySort);
+      if (url.searchParams.get('all')) {
+        if (!isStaff(req)) return send(res, 401, { message: 'Please log in again.' });
+        return send(res, 200, rows);
+      }
+      return send(res, 200, rows.filter((t) => t.show).map(CS.publicView));
+    }
+    const csPhoto = p.match(/^\/site-api\/coming-soon\/photo\/([^/]{1,100})$/);
+    if (csPhoto && (req.method === 'GET' || req.method === 'HEAD')) {
+      const file = CS.photoPath(dataDir, csPhoto[1]);
+      if (!file) return send(res, 404, { message: 'Photo not found.' });
+      const type = { webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png' }[file.split('.').pop()];
+      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
+      return res.end(req.method === 'HEAD' ? undefined : await fsp.readFile(file));
+    }
+    const csLink = p.match(/^\/site-api\/coming-soon\/link\/([a-z0-9-]{1,80})$/);
+    if (csLink && (req.method === 'GET' || req.method === 'HEAD')) {
+      const trip = (await comingSoon.load()).find((t) => t.slug === csLink[1]) || null;
+      res.writeHead(trip ? 200 : 404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff' });
+      return res.end(req.method === 'HEAD' ? undefined : CS.linkPage(trip, csLink[1]));
+    }
+    const csOne = p.match(/^\/site-api\/coming-soon\/([A-Za-z0-9-]{1,80})$/);
+    if ((p === '/site-api/coming-soon' && req.method === 'POST') || (csOne && req.method === 'PUT')) {
+      if (!isStaff(req)) return send(res, 401, { message: 'Please log in again.' });
+      const { value, error } = CS.validateComingSoon(await readBody(req, 1600 * 1024), { partial: req.method === 'PUT' });
+      if (error) return send(res, 400, { message: error });
+      const now = new Date().toISOString();
+      const { photoFile, ...fields } = value;
+      if (req.method === 'POST') {
+        let created;
+        await comingSoon.change((rows) => {
+          const slug = CS.newSlug(fields.name, rows);
+          created = { id: `cs-${slug}`, slug, name: fields.name, photo: null, photoPosition: fields.photoPosition || '', show: fields.show !== false,
+            sortOrder: fields.sortOrder ?? rows.reduce((m, r) => Math.max(m, r.sortOrder || 0), 0) + 10, createdAt: now, updatedAt: now };
+          rows.push(created); return created;
+        });
+        if (photoFile) {
+          const photo = await CS.savePhoto(dataDir, created.slug, photoFile);
+          created = await comingSoon.change((rows) => { const t = rows.find((r) => r.id === created.id); if (!t) return null; t.photo = photo; return t; });
+        }
+        return send(res, 201, created);
+      }
+      const existing = (await comingSoon.load()).find((t) => t.id === csOne[1]);
+      if (!existing) return send(res, 404, { message: 'Coming Soon trip not found.' });
+      const photo = photoFile ? await CS.savePhoto(dataDir, existing.slug, photoFile) : undefined;
+      const row = await comingSoon.change((rows) => {
+        const t = rows.find((r) => r.id === csOne[1]);
+        if (!t) return null;
+        Object.assign(t, fields, photo ? { photo } : {}, { updatedAt: now });   // the slug never changes
+        return t;
+      });
+      return row ? send(res, 200, row) : send(res, 404, { message: 'Coming Soon trip not found.' });
     }
 
     if (p === '/site-api/testimonials' && req.method === 'GET') {

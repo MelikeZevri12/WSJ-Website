@@ -35,7 +35,7 @@
 
   const form = modal.querySelector('.wl-form'), done = modal.querySelector('.wl-done'), err = modal.querySelector('.wl-error');
   const submitBtn = modal.querySelector('.wl-submit');
-  let trip = null, lastFocus = null;
+  let trip = null, lastFocus = null, addressBefore = null;
 
   // Wording: trips being released (default) vs. ideas on the roadmap
   const COPY = {
@@ -76,11 +76,18 @@
     lastFocus = document.activeElement;
     modal.querySelector('.wl-trip').textContent = given ? 'Coming Soon · ' + trip.tripName : trip.tripName + (trip.detail ? ' · ' + trip.detail : '');
     form.hidden = false; done.hidden = true; err.textContent = ''; submitBtn.disabled = false; submitBtn.textContent = 'Notify Me';
+    // A Coming Soon trip has its own shareable link (/coming-soon/<slug>, the website server's share page): it's put in the address bar while the
+    // popup is open, so it can be copied from there (the page's own address comes back when it closes).
+    const ideaSlug = given && /^idea-([a-z0-9-]+)$/.test(given.tripSlug) ? given.tripSlug.slice(5) : null;
+    if (ideaSlug) {
+      try { if (addressBefore === null) addressBefore = location.pathname + location.search + location.hash; history.replaceState(history.state, '', `/coming-soon/${ideaSlug}`); } catch (e) {}
+    }
     modal.hidden = false; document.body.classList.add('wl-open');
     setTimeout(() => form.elements.fullName.focus(), 30);
   }
   function close() {
     modal.hidden = true; document.body.classList.remove('wl-open');
+    if (addressBefore !== null) { try { history.replaceState(history.state, '', addressBefore); } catch (e) {} addressBefore = null; }
     if (lastFocus) lastFocus.focus();
   }
 
@@ -125,4 +132,23 @@
       submitBtn.disabled = false; submitBtn.textContent = 'Notify Me';
     }
   });
+
+  // A shared Coming Soon link (worldschoolingjourneys.com/coming-soon/<slug>: the website server's share page) lands
+  // here as ?waitlist=<slug>: show that trip's card and open its waitlist right away. The ?waitlist part is then removed
+  // from the address bar, so a reload or a copied address doesn't open it again. The cards are drawn by js/coming-soon.js
+  // from the website server, so this waits for them ("wsj:coming-soon-ready").
+  const wanted = new URLSearchParams(location.search).get('waitlist');
+  function openWanted() {
+    if (!wanted || !/^[a-z0-9-]{1,80}$/.test(wanted)) return true;
+    const card = document.querySelector(`.cs-postmark-card[data-idea="idea-${wanted}"]`);
+    if (!card) return false;
+    card.scrollIntoView({ block: 'center' });
+    // photos above it may still be loading and push it down: scroll again once the page has fully loaded
+    if (document.readyState !== 'complete') window.addEventListener('load', () => card.scrollIntoView({ block: 'center' }), { once: true });
+    // first drop ?waitlist (so closing the popup leaves a clean home address), then open: the address bar shows the trip's link
+    try { const u = new URL(location.href); u.searchParams.delete('waitlist'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (e) {}
+    open(ideaOf(card));
+    return true;
+  }
+  if (!openWanted()) document.addEventListener('wsj:coming-soon-ready', openWanted, { once: true });
 })();

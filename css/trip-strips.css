@@ -83,14 +83,20 @@ section.dark-section.night-sky.framed{padding:34px 0 0;}
 .coming-soon{background:var(--dark-soft);color:var(--white);padding:40px 0 36px;}
 .coming-soon h3{color:var(--white);margin-bottom:24px;}
 .cs-band{background:none;}
-.cs-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;overflow:visible;padding:0;}
+/* one line of cards: --cs-cols = how many trips are switched on (js/coming-soon.js), up to 6; more than 6 scroll sideways */
+.cs-row{display:grid;grid-template-columns:repeat(var(--cs-cols,5),minmax(0,1fr));gap:18px;overflow:visible;padding:0;}
+@media (min-width:901px){
+  .cs-row.cs-many{display:flex;justify-content:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 0 14px;}
+  .cs-row.cs-many .cs-postmark-card{flex:0 0 calc((100% - 6 * 18px) / 6.4);scroll-snap-align:start;}
+  .cs-row:not(.cs-many){max-width:calc(var(--cs-cols,5) * 250px);margin:0 auto;}
+}
 .cs-band .wrap{max-width:1260px;}
 .cs-postmark-card{width:auto;flex:none;padding:14px;box-shadow:0 14px 30px rgba(0,0,0,0.35);}
 .cs-postmark-photo{aspect-ratio:4/3.6;}
 .cs-postmark-title{font-size:18px;}
 .coming-soon-cta{color:var(--green-soft);margin-top:26px;}
 @media (max-width:900px){
-  .cs-row{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 0 10px;gap:16px;}
+  .cs-row{display:flex;justify-content:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 0 10px;gap:16px;}
   .cs-postmark-card{flex:0 0 72%;scroll-snap-align:start;}
 }
 /* FACEBOOK BANNER - photos left almost untouched, text on a solid cream card */

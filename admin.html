@@ -307,6 +307,19 @@
   .t-car:hover{border-color:var(--green);}
   .t-car.on{background:var(--green-dark, #4d6b37);border-color:var(--green-dark, #4d6b37);color:#fff;}
   .t-car:disabled{opacity:.5;cursor:wait;}
+  /* Coming Soon Trips */
+  .cs-admin-thumb{width:76px;height:52px;border-radius:6px;object-fit:cover;display:block;background:linear-gradient(135deg,#2c3e50,#4d6b37);}
+  .cs-admin-nothumb{width:76px;height:52px;border-radius:6px;background:repeating-linear-gradient(45deg,#eee,#eee 6px,#f7f7f7 6px,#f7f7f7 12px);color:var(--muted);font-size:10.5px;display:flex;align-items:center;justify-content:center;text-align:center;}
+  #comingSoonTableBody tr{cursor:pointer;}
+  #comingSoonTableBody tr.cs-off td:not(:last-child){opacity:.55;}
+  .cs-admin-count{display:inline-block;min-width:26px;padding:2px 9px;border-radius:999px;background:#eef3e8;color:var(--green-dark,#4d6b37);font-weight:700;font-size:12.5px;text-align:center;}
+  .cs-admin-link{font-size:12.5px;color:var(--muted);word-break:break-all;}
+  .cs-admin-signups{margin-bottom:22px;padding-bottom:16px;border-bottom:1px solid var(--line);}
+  .cs-admin-signups-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;}
+  .cs-admin-signups-head h3{margin:0;font-size:16px;}
+  .cs-admin-photo-row{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;}
+  .cs-admin-photo{width:180px;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:#f1f1f1;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12.5px;flex-shrink:0;}
+  .cs-admin-photo img{width:100%;height:100%;object-fit:cover;display:block;}
   #chooseImageGrid button{
     border:1.5px solid var(--line);border-radius:7px;padding:0;overflow:hidden;
     cursor:pointer;background:none;aspect-ratio:16/10;
@@ -550,6 +563,7 @@
     <button type="button" class="admin-subnav-btn" data-group="messages" data-tab="messages" data-reason="press" hidden>Press</button>
     <button type="button" class="admin-subnav-btn" data-group="messages" data-tab="messages" data-reason="general" hidden>General Questions</button>
     <button type="button" class="admin-subnav-btn" data-group="website" data-tab="testimonials" hidden>Testimonials</button>
+    <button type="button" class="admin-subnav-btn" data-group="website" data-tab="comingsoon" hidden>Coming Soon Trips</button>
     <button type="button" class="admin-subnav-btn" data-group="statistics" data-tab="stats" data-view="hear" hidden>How Did You Hear About Us</button>
     <button type="button" class="admin-subnav-btn" data-group="statistics" data-tab="stats" data-view="travelers" hidden>Who's Traveling</button>
   </div>
@@ -718,7 +732,7 @@
     <div class="admin-header">
       <div>
         <h1>Waitlist</h1>
-        <p>Families who signed up on a land trip page to be notified when it's released (or when a sold-out departure opens up). Tick them off once you've let them know.</p>
+        <p>Families who signed up on a land trip page to be notified when it's released (or when a sold-out departure opens up). Tick them off once you've let them know. Sign-ups for Coming Soon trips are in Website → Coming Soon Trips.</p>
       </div>
       <button type="button" class="btn btn-primary" id="waitlistCsvBtn">Download CSV</button>
     </div>
@@ -925,6 +939,39 @@
         <h3>No testimonials yet</h3>
         <p>Click "Add Testimonial" to add the first one.</p>
       </div>
+    </div>
+  </section>
+
+  <!-- Coming Soon Trips (since 2026-11-29): the trip ideas in the website's Coming Soon carousel, kept on the website
+       server (/site-api/coming-soon). Their sign-ups are the cruise API's trip waitlist rows with tripSlug "idea-<slug>". -->
+  <section class="admin-tab-panel" id="tab-comingsoon" hidden>
+    <div class="admin-header">
+      <div>
+        <h1>Coming Soon Trips</h1>
+        <p>The trip ideas in the "Coming Soon" carousel on the Home, About, Contact and Stay Updated pages. Use the Carousel switch to show or hide a trip (the website changes right away, no deploy needed). Old trips stay here switched off, with their sign-ups. Click a trip to see who signed up, or to change its name or photo.</p>
+      </div>
+      <button type="button" class="btn btn-primary" id="addComingSoonBtn">Add Trip</button>
+    </div>
+    <div class="cruises-toolbar">
+      <label class="attention-toggle" style="flex-shrink:0;">
+        <input type="checkbox" id="comingSoonShownOnly">
+        In carousel only
+      </label>
+      <div class="admin-hint" id="comingSoonCount" style="margin:0;"></div>
+    </div>
+    <div class="admin-card">
+      <table class="cruise-table" id="comingSoonTable">
+        <thead>
+          <tr>
+            <th style="width:92px;">Photo</th>
+            <th>Trip</th>
+            <th>Sign-ups</th>
+            <th>Share link</th>
+            <th title="Switch on to show this trip in the Coming Soon carousel">Carousel</th>
+          </tr>
+        </thead>
+        <tbody id="comingSoonTableBody"><!-- populated by loadComingSoon() --></tbody>
+      </table>
     </div>
   </section>
 </div>
@@ -1462,6 +1509,56 @@
     <div class="admin-modal-foot">
       <div class="foot-actions">
         <button type="button" class="btn btn-primary" id="saveTestimonialBtn">Save & Close</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="comingSoonModal">
+  <form method="dialog">
+    <div class="admin-modal-head">
+      <h2 id="comingSoonModalTitle">Add Coming Soon Trip</h2>
+      <button type="button" class="modal-close" id="comingSoonModalCloseBtn" aria-label="Close">×</button>
+    </div>
+    <div class="admin-modal-body">
+      <div id="comingSoonErrorBanner" class="error-banner" hidden></div>
+
+      <div class="cs-admin-signups" id="comingSoonSignupsBox" hidden>
+        <div class="cs-admin-signups-head">
+          <h3 id="comingSoonSignupsTitle">Signed up</h3>
+          <button type="button" class="btn btn-outline" id="comingSoonCsvBtn">Download CSV</button>
+        </div>
+        <table class="cruise-table">
+          <thead><tr><th>Signed up</th><th>Name</th><th>Email</th><th>Notified</th></tr></thead>
+          <tbody id="comingSoonSignupsBody"></tbody>
+        </table>
+      </div>
+
+      <div class="admin-field">
+        <label for="comingSoonNameInput">Trip name</label>
+        <input id="comingSoonNameInput" type="text" maxlength="80" placeholder="e.g. Sailing in Tahiti">
+        <div class="admin-hint" id="comingSoonLinkHint"></div>
+      </div>
+      <div class="admin-field">
+        <label>Photo</label>
+        <div class="cs-admin-photo-row">
+          <div class="cs-admin-photo" id="comingSoonPhotoPreview"><span>No photo yet</span></div>
+          <div>
+            <input type="file" id="comingSoonPhotoInput" accept="image/*">
+            <div class="admin-hint">A landscape photo works best. It's resized automatically (1200px wide). Only use photos we own or that are free to use.</div>
+          </div>
+        </div>
+      </div>
+      <div class="admin-field">
+        <label class="attention-toggle t-featured-toggle">
+          <input type="checkbox" id="comingSoonShowInput">
+          <span>Show in the Coming Soon carousel</span>
+        </label>
+      </div>
+    </div>
+    <div class="admin-modal-foot">
+      <div class="foot-actions">
+        <button type="button" class="btn btn-primary" id="saveComingSoonBtn">Save & Close</button>
       </div>
     </div>
   </form>
@@ -3894,7 +3991,7 @@ $('deleteBackToBackBtn').addEventListener('click', async () => {
 // created as a side effect of saving a cruise, so the Ports tab's data can
 // go stale the moment a cruise is saved without a page reload - refetch on
 // switch is what keeps it honest.
-const TAB_LOADERS = { cruises: loadCruises, ports: loadPorts, ships: loadShipsTab, backtoback: loadBackToBacks, waitlist: loadWaitlist, testimonials: loadTestimonials, blackfriday: loadBlackFriday, messages: loadMessages, stats: loadStats };
+const TAB_LOADERS = { cruises: loadCruises, ports: loadPorts, ships: loadShipsTab, backtoback: loadBackToBacks, waitlist: loadWaitlist, testimonials: loadTestimonials, comingsoon: loadComingSoon, blackfriday: loadBlackFriday, messages: loadMessages, stats: loadStats };
 
 // ---- Two-row menu (since 2026-11-12) ----
 // The group buttons (Trips, Promotions, Messages, Website, Statistics) show their own items in the row below;
@@ -4127,7 +4224,8 @@ async function loadWaitlist() {
   try {
     const res = await apiFetch(`${API}/trip-waitlist`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    waitlistRows = await res.json();
+    // Coming Soon sign-ups (tripSlug "idea-...") show under their trip in Website -> Coming Soon Trips instead
+    waitlistRows = (await res.json()).filter((r) => !String(r.tripSlug).startsWith('idea-'));
   } catch (err) {
     if (err.message === 'Unauthorized') return;
     body.innerHTML = `<tr><td colspan="6" style="color:#c14a2f;">Couldn't load the waitlist (${escapeHtml(err.message)}).</td></tr>`;
@@ -4511,6 +4609,176 @@ $('deleteTestimonialBtn').addEventListener('click', async () => {
     if (err.message !== 'Unauthorized') showTestimonialError('Could not reach the website server.');
     $('deleteTestimonialBtn').disabled = false;
   }
+});
+
+// ---- Coming Soon Trips (since 2026-11-29) ----
+// The trips live on the website server (/site-api/coming-soon); their sign-ups come from the cruise API's trip waitlist
+// (the website's waitlist popup saves them with tripSlug "idea-<slug>"). Trips are never deleted: switch them off.
+let csTrips = [], csSignups = [], csEditing = null, csPhotoData = null;
+const csSignupsOf = (t) => csSignups.filter((r) => r.tripSlug === `idea-${t.slug}`);
+const csLink = (t) => `${location.origin}/coming-soon/${t.slug}`;
+async function loadComingSoon() {
+  const body = $('comingSoonTableBody');
+  body.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">Loading...</td></tr>';
+  try {
+    const [tr, sr] = await Promise.all([apiFetch(`${SITE_API}/coming-soon?all=1`), apiFetch(`${API}/trip-waitlist`)]);
+    if (!tr.ok) throw new Error(`trips: HTTP ${tr.status}`);
+    if (!sr.ok) throw new Error(`sign-ups: HTTP ${sr.status}`);
+    csTrips = await tr.json();
+    csSignups = (await sr.json()).filter((r) => String(r.tripSlug).startsWith('idea-'));
+  } catch (err) {
+    if (err.message === 'Unauthorized') return;
+    body.innerHTML = `<tr><td colspan="5" style="color:#c14a2f;">Couldn't load the Coming Soon trips (${escapeHtml(err.message)}).</td></tr>`;
+    return;
+  }
+  renderComingSoon();
+}
+function renderComingSoon() {
+  const shownOnly = $('comingSoonShownOnly').checked;
+  const rows = csTrips.filter((t) => !shownOnly || t.show);
+  // sign-ups for an idea that isn't in the list (shouldn't happen): counted so nobody is lost
+  const known = new Set(csTrips.map((t) => `idea-${t.slug}`));
+  const orphans = csSignups.filter((r) => !known.has(r.tripSlug)).length;
+  $('comingSoonCount').textContent = `${csTrips.filter((t) => t.show).length} of ${csTrips.length} in the carousel · ${csSignups.length} sign-ups in all`
+    + (orphans ? ` (${orphans} for a trip not in this list: see Trips → Waitlist)` : '');
+  $('comingSoonTableBody').innerHTML = rows.length ? rows.map((t) => {
+    const n = csSignupsOf(t).length;
+    return `
+    <tr data-cs-id="${escapeHtml(t.id)}" class="${t.show ? '' : 'cs-off'}">
+      <td>${t.photo ? `<img class="cs-admin-thumb" src="${escapeHtml(t.photo)}" alt="" loading="lazy">` : '<div class="cs-admin-nothumb">No photo</div>'}</td>
+      <td><strong>${escapeHtml(t.name)}</strong></td>
+      <td><span class="cs-admin-count">${n}</span></td>
+      <td><span class="cs-admin-link">${escapeHtml(csLink(t).replace(/^https?:\/\//, ''))}</span></td>
+      <td><button type="button" class="t-car${t.show ? ' on' : ''}" data-cs-show="${escapeHtml(t.id)}" aria-pressed="${t.show ? 'true' : 'false'}" title="${t.show ? 'Shown in the carousel (click to take it out)' : 'Click to show it in the carousel'}">${t.show ? 'In carousel' : 'Off'}</button></td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="5" style="color:var(--muted);">No trips match.</td></tr>';
+}
+$('comingSoonShownOnly').addEventListener('change', renderComingSoon);
+
+async function saveComingSoon(id, data) {
+  const res = await apiFetch(id ? `${SITE_API}/coming-soon/${encodeURIComponent(id)}` : `${SITE_API}/coming-soon`, {
+    method: id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+  });
+  if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.message || `HTTP ${res.status}`); }
+  return res.json();
+}
+$('comingSoonTableBody').addEventListener('click', async (e) => {
+  const sw = e.target.closest('button[data-cs-show]');
+  if (sw) {
+    const t = csTrips.find((r) => r.id === sw.dataset.csShow); if (!t) return;
+    sw.disabled = true;
+    try { Object.assign(t, await saveComingSoon(t.id, { show: !t.show })); }
+    catch (err) { if (err.message !== 'Unauthorized') alert(`Couldn't change it (${err.message}).`); }
+    renderComingSoon();
+    return;
+  }
+  const tr = e.target.closest('tr[data-cs-id]'); if (!tr) return;
+  const t = csTrips.find((r) => r.id === tr.dataset.csId);
+  if (t) openComingSoonModal(t);
+});
+
+function showComingSoonError(message) {
+  $('comingSoonErrorBanner').hidden = !message;
+  $('comingSoonErrorBanner').textContent = message || '';
+}
+function setComingSoonPreview(src) {
+  $('comingSoonPhotoPreview').innerHTML = src ? `<img src="${escapeHtml(src)}" alt="">` : '<span>No photo yet</span>';
+}
+function renderComingSoonSignups(t) {
+  const rows = csSignupsOf(t).slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const fmt = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  $('comingSoonSignupsTitle').textContent = `Signed up (${rows.length})`;
+  $('comingSoonCsvBtn').hidden = !rows.length;
+  $('comingSoonSignupsBody').innerHTML = rows.length ? rows.map((r) => `
+    <tr>
+      <td>${fmt(r.createdAt)}</td>
+      <td>${escapeHtml(r.fullName)}</td>
+      <td><a href="mailto:${escapeHtml(r.email)}">${escapeHtml(r.email)}</a></td>
+      <td><label class="attention-toggle"><input type="checkbox" data-cs-notified="${escapeHtml(r.id)}" ${r.notified ? 'checked' : ''}> ${r.notified ? 'Yes' : 'No'}</label></td>
+    </tr>`).join('') : '<tr><td colspan="4" style="color:var(--muted);">No one has signed up for this trip yet.</td></tr>';
+}
+function openComingSoonModal(t) {
+  csEditing = t || null; csPhotoData = null;
+  $('comingSoonModalTitle').textContent = t ? t.name : 'Add Coming Soon Trip';
+  $('comingSoonNameInput').value = t ? t.name : '';
+  $('comingSoonShowInput').checked = t ? !!t.show : true;
+  $('comingSoonPhotoInput').value = '';
+  setComingSoonPreview(t && t.photo);
+  $('comingSoonLinkHint').textContent = t ? `Share link: ${csLink(t)} (it stays the same if you rename the trip)` : 'The share link is made from this name when you save.';
+  $('comingSoonSignupsBox').hidden = !t;
+  if (t) renderComingSoonSignups(t);
+  $('saveComingSoonBtn').disabled = false;
+  showComingSoonError(null);
+  $('comingSoonModal').showModal();
+  if (!t) $('comingSoonNameInput').focus();
+}
+$('addComingSoonBtn').addEventListener('click', () => openComingSoonModal(null));
+$('comingSoonModalCloseBtn').addEventListener('click', () => $('comingSoonModal').close());
+
+// a picked photo is shrunk in the browser to at most 1200px wide, as WebP (JPEG where WebP isn't supported)
+$('comingSoonPhotoInput').addEventListener('change', async () => {
+  const file = $('comingSoonPhotoInput').files[0];
+  csPhotoData = null;
+  if (!file) return;
+  showComingSoonError(null);
+  try {
+    const img = await new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = () => reject(new Error('not a picture')); i.src = URL.createObjectURL(file); });
+    const scale = Math.min(1, 1200 / img.naturalWidth);
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(img.src);
+    let data = c.toDataURL('image/webp', 0.82);
+    if (!data.startsWith('data:image/webp')) data = c.toDataURL('image/jpeg', 0.85);
+    csPhotoData = data;
+    setComingSoonPreview(data);
+  } catch (err) {
+    $('comingSoonPhotoInput').value = '';
+    showComingSoonError("Couldn't read that file. Please pick a JPG, PNG or WebP photo.");
+  }
+});
+
+$('saveComingSoonBtn').addEventListener('click', async () => {
+  const name = $('comingSoonNameInput').value.trim();
+  if (name.length < 2) return showComingSoonError('Please give the trip a name.');
+  const data = { name, show: $('comingSoonShowInput').checked };
+  if (csPhotoData) data.photoData = csPhotoData;
+  showComingSoonError(null);
+  $('saveComingSoonBtn').disabled = true;
+  try {
+    await saveComingSoon(csEditing && csEditing.id, data);
+    $('comingSoonModal').close();
+    await loadComingSoon();
+  } catch (err) {
+    if (err.message !== 'Unauthorized') showComingSoonError(err.message === 'Failed to fetch' ? 'Could not reach the website server.' : err.message);
+    $('saveComingSoonBtn').disabled = false;
+  }
+});
+
+$('comingSoonSignupsBody').addEventListener('change', async (e) => {
+  const box = e.target.closest('input[data-cs-notified]'); if (!box) return;
+  const row = csSignups.find((r) => r.id === box.dataset.csNotified); if (!row) return;
+  box.disabled = true;
+  try {
+    const res = await apiFetch(`${API}/trip-waitlist/${encodeURIComponent(row.id)}`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notified: box.checked }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    row.notified = box.checked;
+  } catch (err) {
+    if (err.message !== 'Unauthorized') alert(`Couldn't save that change (${err.message}).`);
+  }
+  if (csEditing) renderComingSoonSignups(csEditing);
+});
+$('comingSoonCsvBtn').addEventListener('click', () => {
+  if (!csEditing) return;
+  const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = [['Signed up', 'Trip', 'Name', 'Email', 'Notified'].map(cell).join(',')]
+    .concat(csSignupsOf(csEditing).map((r) => [String(r.createdAt).slice(0, 10), csEditing.name, r.fullName, r.email, r.notified ? 'yes' : 'no'].map(cell).join(',')));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/csv' }));
+  a.download = `coming-soon-${csEditing.slug}-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click(); URL.revokeObjectURL(a.href);
 });
 
 

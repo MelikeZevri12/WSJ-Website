@@ -38,6 +38,13 @@
         rewrite * /site-api/preview/{re.preview.1}/{re.preview.2}
         reverse_proxy 127.0.0.1:3100
     }
+    # Coming Soon share links (since 2026-11-29): /coming-soon/<slug> -> the website server's share page (the trip's own
+    # title + photo for link previews, then on to its waitlist form). Trips are managed in admin -> Coming Soon Trips.
+    @comingSoon path_regexp comingsoon ^/coming-soon/([a-z0-9-]+)/?$
+    handle @comingSoon {
+        rewrite * /site-api/coming-soon/link/{re.comingsoon.1}
+        reverse_proxy 127.0.0.1:3100
+    }
     # The website's own small server (testimonials, admin -> Testimonials tab; NOT the cruise API):
     # frontend/server/site-api, on the VPS the systemd service "site-api" on 127.0.0.1:3100
     handle /site-api/* {

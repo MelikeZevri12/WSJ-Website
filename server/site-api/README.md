@@ -27,6 +27,25 @@ Endpoints: `GET /site-api/health`, `GET /site-api/testimonials[?category=cruise|
 A testimonial: `{ id, name, fullText, shortVersion, category, featured, carousel, sortOrder, createdAt, updatedAt }`
 (`featured` = marked as one of the best in admin; shown first on the website; missing on older rows = not featured; `carousel` = picked for the website carousels with the admin Carousel switch, same rules).
 
+## Coming Soon trips (since 2026-11-29)
+
+The trip ideas in the website's "Coming Soon" carousel (Home / About / Contact / Stay Updated, drawn by `js/coming-soon.js`),
+managed in admin → Website → **Coming Soon Trips**: name, photo, Carousel switch, add new ones; click a trip for its sign-ups.
+Code: `coming-soon.js`. Data: `data/coming-soon.json` (first start: `seed/coming-soon.json` = the 5 trips the user asked for on
+2026-11-29 + Cherry Blossoms Japan switched on, the 4 older ideas switched off). Uploaded photos: `data/coming-soon-photos/`
+(the admin shrinks them to 1200px WebP first), served at `/site-api/coming-soon/photo/<file>`. Trips are never deleted, only switched off.
+A trip: `{ id, slug, name, photo, photoPosition, show, sortOrder, createdAt, updatedAt }`. `slug` is made from the name when the trip is
+added and never changes (renaming keeps it): it's the trip's ID for its sign-ups and its share link.
+
+- `GET /site-api/coming-soon` (public): the switched-on trips. `?all=1` (staff login): all of them.
+- `POST /site-api/coming-soon` / `PUT /site-api/coming-soon/<id>` (staff login): `{ name, show, photoData? }` (photoData = a data: URL).
+- `GET /site-api/coming-soon/link/<slug>`: the share page for `worldschoolingjourneys.com/coming-soon/<slug>` (Caddy `@comingSoon` in
+  `server/Caddyfile.site` sends that address here): the trip's own title + photo for WhatsApp/Facebook previews, then on to
+  `/?waitlist=<slug>`, where `js/waitlist.js` opens that trip's waitlist form.
+
+**Sign-ups are NOT stored here:** the waitlist popup saves them in the cruise API (`POST /trip-waitlist`, tripSlug `idea-<slug>`, the same
+place as before). Admin → Coming Soon Trips reads them from there per trip; admin → Trips → Waitlist leaves them out.
+
 ## Link previews for cruise and back-to-back pages (since 2026-11-11)
 
 `preview.js`: `GET /site-api/preview/cruises/<slug>` and `/preview/journeys/<slug>` answer with a tiny page carrying that cruise's own
@@ -108,7 +127,8 @@ Both `curl` lines should print `{"ok":true}`.
 
 ## Updating the server code later
 
-PC: `scp server\site-api\server.js server\site-api\preview.js server\site-api\bf-email.js server\site-api\smtp.js server\site-api\smtp-check.js melike@178.105.202.222:~/apps/site-api/`
+PC: `scp server\site-api\server.js server\site-api\coming-soon.js server\site-api\preview.js server\site-api\bf-email.js server\site-api\smtp.js server\site-api\smtp-check.js melike@178.105.202.222:~/apps/site-api/`
+(+ `scp server\site-api\seed\coming-soon.json melike@178.105.202.222:~/apps/site-api/seed/` the first time)
 VPS: `sudo systemctl restart site-api && sudo systemctl status site-api --no-pager`
 
 The data file is never overwritten by an update (the seed file is only read when there's no data file).
