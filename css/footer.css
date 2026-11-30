@@ -20,7 +20,10 @@
 .nf-featured a{font-family:'Libre Baskerville',serif;font-size:15px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--white);text-decoration:none;}
 .nf-featured .nf-dot{color:var(--gold);font-size:10px;}
 .nf-featured{flex-direction:column;align-items:flex-start;gap:12px;}
-.nf-featured .press-logo{background:var(--white);opacity:.82;}
+/* the press logos are drawn as masks (shapes in /css/site.css); the mask settings live here too, so the footer looks the same
+   on every page, also on pages that don't load home-sections / listing / policy css (coming-soon-trip, 404...) */
+.nf-featured .press-logo{display:block;flex:none;background:var(--white);opacity:.82;transition:opacity .2s ease, background-color .2s ease;
+  -webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;}
 .nf-featured a.press-logo:hover{opacity:1;background:var(--gold);}
 .nf-label{font-family:'Libre Baskerville',serif;font-weight:700;font-size:16px;color:var(--white);margin:6px 0 18px;}
 .nf-social{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;}
