@@ -8,7 +8,7 @@
 // To end the sale: set ON to false (the home carousel goes back to "Trips Filling Up Now", the code boxes disappear).
 // Styles: css/black-friday.css
 (function () {
-  const ON = true;
+  const ON = false;   // sale ended 2026-12-01
   const TRIPS = {
     'austria-wellness': { years: [2027], code: 'BFAUSTRIA' },
     'austria-summer':   { years: [2027], code: 'BFAUSTRIA' },
