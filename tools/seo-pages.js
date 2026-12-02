@@ -43,7 +43,8 @@ const PAGES = {
     desc: 'Cancellation and refund policy for Worldschooling Journeys cruises and land trips: deposits, payment deadlines, refunds and travel insurance.' },
   'privacy-policy.html': { url: '/privacy-policy', share: 'worldschooling-journeys',
     desc: 'How Worldschooling Journeys (Every Avenue Travel, LLC) collects, uses and protects your personal information when you visit our website or book a trip.' },
-  'black-friday.html': { url: '/black-friday', share: 'black-friday', band: 'Black Friday Deals', desc: null },
+  // the Black Friday 2026 sale ended 2026-12-01: the page now says so (the sign-up version is kept in templates/black-friday-waitlist-2026.html)
+  'black-friday.html': { url: '/black-friday', share: 'worldschooling-journeys', desc: null },
   'cruise-detail.html': { url: '/worldschooling-trips', share: 'worldschooling-journeys', noUrl: true,
     desc: 'A community-led worldschooling cruise for homeschool families: see the itinerary, cabin prices, port excursions and which families are already coming.' },
   'journey.html': { url: '/worldschooling-trips', share: 'worldschooling-journeys', noUrl: true,
