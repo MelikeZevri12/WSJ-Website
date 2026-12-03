@@ -623,19 +623,22 @@ function renderDeparture(){
   const P = TRIP.policy, start = D(d.start);
   const nonRef = addDays(start, -P.nonRefundableDays), finalPay = addDays(start, -P.finalPaymentDays);
   document.getElementById('payPolicy').innerHTML = [
-    ['Deposit', `${money(P.deposit)} ${P.depositUnit}, paid when you book${P.depositNonRefundable ? ' and non-refundable' : ''}. The deposit alone doesn’t secure your spot; your booking is secured once the full payment is received.`],
-    ...(P.nonRefundableDays ? [['Deposit becomes non-refundable', `${fmtD(nonRef)} (${P.nonRefundableDays} days before departure)`]] : []),
-    ['Final payment due', `${fmtD(finalPay)} (${P.finalPaymentDays} days before departure)`],
+    // final payment date reached: no deposit any more, full payment when booking
+    ...(finalPay <= today ? [['Payment', 'Full payment is due at the time of booking.']] : [
+      ['Deposit', `${money(P.deposit)} ${P.depositUnit}, paid when you book${P.depositNonRefundable ? ' and non-refundable' : ''}. The deposit alone doesn’t secure your spot; your booking is secured once the full payment is received.`],
+      ...(P.nonRefundableDays ? [['Deposit becomes non-refundable', `${fmtD(nonRef)} (${P.nonRefundableDays} days before departure)`]] : []),
+      ['Final payment due', `${fmtD(finalPay)} (${P.finalPaymentDays} days before departure)`],
+      ]),
     ...P.lines,
     ['Travel insurance', 'Required for all participants. See <a href="#travelInsurance" data-open-insurance>Travel Insurance</a> for our guide and full details.'],
-  ].map(([k, v]) => `<p><strong>${k}:</strong> ${v}</p>`).join('') +
+  ].filter(([k]) => !(finalPay <= today && k === 'Booking after the final payment date')).map(([k, v]) => `<p><strong>${k}:</strong> ${v}</p>`).join('') +
     '<p><a href="/cancellation-policy.html" target="_blank" rel="noopener">View Our Full Cancellations & Refunds Policy</a></p>';
   document.querySelectorAll('.faq-policy').forEach(el => el.innerHTML = document.getElementById('payPolicy').innerHTML);
   document.getElementById('legalBody').innerHTML =
     '<p><strong>Terms and Conditions:</strong> The full terms that apply when you book this trip with us. <a href="/terms-and-conditions.html" target="_blank" rel="noopener">View Our Terms and Conditions</a></p>' +
     '<p>Every Avenue Travel, LLC is registered with the State of Florida as a Seller of Travel. Registration No. ST45213.</p>';
 
-  document.getElementById('joinText').textContent = `Book your spot on the ${range(d)} departure${d.label ? ` (${d.label})` : ''}. Pay the deposit to get started; your spots are secured once the trip is paid in full.`;
+  document.getElementById('joinText').textContent = `Book your spot on the ${range(d)} departure${d.label ? ` (${d.label})` : ''}. ${addDays(D(d.start), -TRIP.policy.finalPaymentDays) <= today ? 'Full payment is due at the time of booking.' : 'Pay the deposit to get started; your spots are secured once the trip is paid in full.'}`;
   document.querySelectorAll('.book-btn').forEach(b => b.textContent = d.status === 'soldout' ? 'Join the Waitlist' : 'Book Your Spot');
   syncPickers();
   hideEmptySections();
@@ -648,10 +651,10 @@ function renderCost(){
   document.getElementById('perPersonLabel').textContent = `${money(d.price)} per person`;
   document.getElementById('costTotal').textContent = money(d.price * travelers);
   document.getElementById('costSub').textContent = `${travelers} travelers × ${money(d.price)} · ${range(d)}`;
-  const late = finalPay < today;
+  const late = finalPay <= today;
   document.getElementById('paySteps').innerHTML = [
     ['Today', late ? money(d.price * travelers) : money(P.deposit * travelers), late ? 'full balance' : 'deposit'],
-    ['By ' + fmtD(finalPay), late ? money(0) : money((d.price - P.deposit) * travelers), late ? 'already passed' : 'remaining balance'],
+    ...(late ? [] : [['By ' + fmtD(finalPay), money((d.price - P.deposit) * travelers), 'remaining balance']]),
     ['Total', money(d.price * travelers), 'for your family'],
   ].map(([k, v, s]) => `<div class="pay-step">${k}<strong>${v}</strong>${s}</div>`).join('');
   const ln = document.getElementById('lateNote');

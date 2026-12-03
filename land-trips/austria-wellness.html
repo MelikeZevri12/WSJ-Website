@@ -1004,7 +1004,7 @@ function renderSelection(){
   document.querySelectorAll('.subnav-dep .dep-text').forEach(el => el.textContent = label);
   const joinCopy = past
     ? `${SEASON} ${sel.year} has wrapped up. Come join us next ${SEASON.toLowerCase()}.`
-    : `Book your spot for ${sessLabel(sel) || SEASON + ' ' + sel.year} (${span(selStart(), selEnd())}). Pay the deposit to get started; your spots are secured once the trip is paid in full.`;
+    : `Book your spot for ${sessLabel(sel) || SEASON + ' ' + sel.year} (${span(selStart(), selEnd())}). ${addDays(D(selStart()), -TRIP.policy.finalPaymentDays) <= today ? 'Full payment is due as soon as we share your quote; your spots are confirmed once it’s paid.' : 'Pay the deposit to get started; your spots are secured once the trip is paid in full.'}`;
   document.querySelectorAll('p.join-text').forEach(el => el.textContent = joinCopy);
   const jt = document.getElementById('joinText'); if(jt && !past) jt.textContent = TRIP.finalCta.text;
   const st = comboStatus(sel);
@@ -1095,14 +1095,14 @@ function renderCost(){
     lines.innerHTML = [[SINGLE ? `${room[0]}, ${nights} nights` : `${room[0]} × ${k} session${k > 1 ? 's' : ''}`, money(base)],
       ...(fam.halfBoard ? [['Half-Board (estimate)', money(hb)]] : []),
       ...(PR.touristTax ? [['Tourist tax, paid at the resort', money(fam.adults * PR.touristTax * nights)]] : [])].map(([a, b]) => `<div><span>${a}</span><span>${b}</span></div>`).join('');
-    const people = fam.adults + fam.kids, finalPay = addDays(D(selStart()), -P.finalPaymentDays), late = finalPay < today;
+    const people = fam.adults + fam.kids, finalPay = addDays(D(selStart()), -P.finalPaymentDays), late = finalPay <= today;
     steps.innerHTML = past ? '' : [
       ['Today', late ? money(total) : money(depositFor(sel.year) * people), late ? 'full balance' : `deposit (${people} × ${money(depositFor(sel.year))})`],
-      ['By ' + fmtD(finalPay), late ? money(0) : money(total - depositFor(sel.year) * people), late ? 'already passed' : 'remaining balance'],
+      ...(late ? [] : [['By ' + fmtD(finalPay), money(total - depositFor(sel.year) * people), 'remaining balance']]),
       ['Total', money(total), 'estimate for your family'],
     ].map(([a, v, s]) => `<div class="pay-step">${a}<strong>${v}</strong>${s}</div>`).join('');
     ln.style.display = (!past && late) ? '' : 'none';
-    ln.textContent = (!past && late) ? `The final payment date (${fmtD(finalPay)}) has passed, so the full balance is due when we send your quote. Spots are confirmed once it’s paid.` : '';
+    ln.textContent = (!past && late) ? 'Full payment is due as soon as we share your quote; your spots are confirmed once it’s paid.' : '';
   }
   let pn = document.getElementById('pastNote');
   if(!pn){ pn = document.createElement('div'); pn.id = 'pastNote'; pn.className = 'past-note'; steps.after(pn); }
@@ -1116,14 +1116,17 @@ function renderPolicy(){
   const nonRef = addDays(start, -P.nonRefundableDays), finalPay = addDays(start, -P.finalPaymentDays);
   const basis = selCount() > 1 ? ` (based on your first session, ${short(start)})` : '';
   document.getElementById('payPolicy').innerHTML = [
-    ['Deposit', `${money(depositFor(sel.year))} ${P.depositUnit}, paid when you book. The deposit alone doesn’t secure your dates; your booking is secured once the full payment is received.`],
-    ['Deposit becomes non-refundable', `${fmtD(nonRef)}${basis}, ${P.nonRefundableDays} days before ${SINGLE ? 'the retreat' : 'your session'} starts`],
-    ['Final payment due', `${fmtD(finalPay)}${basis}, ${P.finalPaymentDays} days before ${SINGLE ? 'the retreat' : 'your session'} starts`],
+    // final payment date reached: no deposit any more, full payment when booking
+    ...(finalPay <= today ? [['Payment', 'Full payment is due as soon as we share your quote; your spots are confirmed once it’s paid.']] : [
+      ['Deposit', `${money(depositFor(sel.year))} ${P.depositUnit}, paid when you book. The deposit alone doesn’t secure your dates; your booking is secured once the full payment is received.`],
+      ['Deposit becomes non-refundable', `${fmtD(nonRef)}${basis}, ${P.nonRefundableDays} days before ${SINGLE ? 'the retreat' : 'your session'} starts`],
+      ['Final payment due', `${fmtD(finalPay)}${basis}, ${P.finalPaymentDays} days before ${SINGLE ? 'the retreat' : 'your session'} starts`],
+      ]),
     ['Refunds on the remaining balance', P.refunds.map(r => `${r[0]}: ${r[1]}`).join(' · ')],
     ['Missed payments', 'If the final payment isn’t received within two weeks of the due date, spots are released and the deposit stays non-refundable.'],
     ['Booking after the final payment date', 'The full balance is due as soon as we share your quote. The deposit alone doesn’t secure your spots; they’re confirmed once the full payment is received.'],
     ['Travel insurance', 'Required for all participants. See <a href="#travelInsurance" data-open-insurance>Travel Insurance</a> for our guide and full details.'],
-  ].map(([k, v]) => `<p><strong>${k}:</strong> ${v}</p>`).join('') +
+  ].filter(([k]) => !(finalPay <= today && k === 'Booking after the final payment date')).map(([k, v]) => `<p><strong>${k}:</strong> ${v}</p>`).join('') +
     '<p><a href="/cancellation-policy.html" target="_blank" rel="noopener">View Our Full Cancellations & Refunds Policy</a></p>';
   document.querySelectorAll('.faq-policy').forEach(el => el.innerHTML = document.getElementById('payPolicy').innerHTML);
   document.getElementById('legalBody').innerHTML =

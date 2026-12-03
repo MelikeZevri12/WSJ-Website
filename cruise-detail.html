@@ -1899,6 +1899,13 @@ function buildCabinCategories(cruise) {
 // something useful instead of an empty block.
 function renderPriceMeta(cruise) {
   const bits = [];
+  // From the final payment date on (that day included) there's no deposit any more: full payment is due when booking,
+  // so the deposit and the old date aren't shown (same rule as the land trip pages).
+  const todayYmd = new Date().toLocaleDateString('en-CA');   // YYYY-MM-DD, the visitor's date
+  if (cruise.finalPaymentDate && String(cruise.finalPaymentDate).slice(0, 10) <= todayYmd) {
+    document.getElementById('priceMeta').innerHTML = '<div><strong>Full payment</strong><br>due at the time of booking</div>';
+    return;
+  }
   if (cruise.depositAmount != null) {
     const unitLabel = cruise.depositUnit === 'room' ? 'per room' : cruise.depositUnit === 'group' ? 'per group' : 'per person';
     const refundLabel = cruise.depositRefundable ? 'refundable' : 'non-refundable';

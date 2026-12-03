@@ -700,10 +700,10 @@ function renderCost(){
   document.getElementById('costSub').textContent = `Estimate incl. service and tax · ${dateText()}`;
   document.getElementById('costLines').innerHTML = [[`Ranch stay, ${people} ${people === 1 ? 'guest' : 'guests'}`, money(sub)], ['15% service charge (on your final bill)', money(service)], ['8.3% tax (on your final bill)', money(tax)]]
     .map(([a, b]) => `<div><span>${a}</span><span>${b}</span></div>`).join('');
-  const finalPay = addDays(D(selStart()), -P.finalPaymentDays), late = finalPay < today;
+  const finalPay = addDays(D(selStart()), -P.finalPaymentDays), late = finalPay <= today;
   document.getElementById('paySteps').innerHTML = [
     ['Today', late ? money(sub) : money(sub * P.depositRate), late ? 'full stay' : '30% deposit, non-refundable'],
-    ['By ' + fmtD(finalPay), late ? money(0) : money(sub * (1 - P.depositRate)), late ? 'already passed' : 'rest of your stay'],
+    ...(late ? [] : [['By ' + fmtD(finalPay), money(sub * (1 - P.depositRate)), 'rest of your stay']]),
     ['At checkout', money(service + tax), 'service charge + tax'],
   ].map(([a, v, s]) => `<div class="pay-step">${a}<strong>${v}</strong>${s}</div>`).join('');
   const ln = document.getElementById('lateNote');
@@ -720,8 +720,11 @@ function renderPolicy(){
   }
   const P = TRIP.policy, start = D(selStart()), finalPay = addDays(start, -P.finalPaymentDays);
   document.getElementById('payPolicy').innerHTML = [
-    ['Deposit', 'A non-refundable deposit of 30% of your reservation is due when you book. Your reservation is firm once the deposit is received.'],
-    ['Full payment', `Due ${fmtD(finalPay)}, 120 days before arrival, and charged to the card on file unless other arrangements are made.`],
+    // final payment date reached: no deposit any more, the whole stay is paid when booking
+    ...(finalPay <= today ? [['Payment', 'Full payment for your stay is due at the time of booking. Your reservation is firm once it’s received.']] : [
+      ['Deposit', 'A non-refundable deposit of 30% of your reservation is due when you book. Your reservation is firm once the deposit is received.'],
+      ['Full payment', `Due ${fmtD(finalPay)}, 120 days before arrival, and charged to the card on file unless other arrangements are made.`],
+    ]),
     ['Cancellation 61–120 days before', 'Your deposit plus an additional 40% of your reservation.'],
     ['Cancellation 31–60 days before', 'Your deposit plus an additional 80% of your reservation.'],
     ['Cancellation 30 days or less before', 'Your deposit plus an additional 100% of your reservation.'],
