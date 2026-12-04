@@ -106,6 +106,10 @@ section.dark-section.night-sky.framed{padding:34px 0 0;}
   .cs-row .cs-postmark-card{flex:0 0 72%;}
   .cs-row.cs-few{justify-content:flex-start;}
 }
+/* Phones (user 2026-12-04): one Coming Soon card fills the whole visible width, like the trip carousels above */
+@media (max-width:640px){
+  .cs-row .cs-postmark-card{flex:0 0 100%;}
+}
 /* FACEBOOK BANNER - photos left almost untouched, text on a solid cream card */
 .fb-banner{padding:44px 0 !important;}
 .fb-banner::before{content:'';position:absolute;inset:0;background:rgba(13,22,32,0.12);pointer-events:none;}
@@ -225,7 +229,10 @@ section.dark-section.night-sky.framed{padding:34px 0 0;}
 @media (max-width:980px){
   .trip-strip .spotlight-grid, .spotlight-strip .spotlight-grid{grid-auto-columns:calc((100% - 24px) / 2);}
 }
+/* Phones (user 2026-12-04): one card fills the whole visible width, swipe for the next; the ‹ › arrows stay (smaller)
+   since no next card peeks in any more */
 @media (max-width:640px){
-  .trip-strip .spotlight-grid, .spotlight-strip .spotlight-grid{grid-auto-columns:86%;gap:16px !important;}
-  .strip-arrows{display:none;}
+  .trip-strip .spotlight-grid, .spotlight-strip .spotlight-grid{grid-auto-columns:100%;gap:16px !important;}
+  .strip-arrow{width:38px;height:38px;font-size:19px;}
+  .spotlight-actions{gap:10px;}
 }
