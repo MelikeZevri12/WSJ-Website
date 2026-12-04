@@ -21,6 +21,8 @@
 /* TESTIMONIAL CARDS - photo removed, quote is the hero of the card now */
 .proof-chip{padding:22px 24px 20px;border-radius:4px;}
 .proof-chip > div{display:flex;flex-direction:column;height:100%;width:100%;}
+/* Phones (user 2026-12-04): one testimonial fills the whole visible width (Home + About), like the trip carousels */
+@media (max-width:640px){ .proof-strip .proof-chip{flex:0 0 100%;} }
 .proof-chip p{line-height:1.55;margin:0 0 16px}
 .proof-chip .who{margin-top:auto;letter-spacing:.06em}
 .proof-label{white-space:nowrap;}
