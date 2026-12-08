@@ -15,7 +15,7 @@
 
   const CALENDAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="1.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
   function priceHTML(c){
-    if (!c.price) return `<div><div class="cc-price">${c.tag && /waitlist/i.test(c.tag) ? "Waitlist" : "Coming soon"}</div></div>`;
+    if (!c.price) return `<div><div class="cc-price">${c.onRequest ? "Contact for availability" : c.tag && /waitlist/i.test(c.tag) ? "Waitlist" : "Coming soon"}</div></div>`;
     return `<div><div class="cc-price-label">Starting from</div><div class="cc-price">${esc(c.price)} <small>/ ${c.per === "family" ? "family" : "person"}</small></div></div>`;
   }
   // Two stacked zones: the photo on top (fully visible), the dates, name,
@@ -73,7 +73,7 @@
     if (row) {
       row.innerHTML = '<button type="button" class="trip-filter-btn active" data-year="all" aria-pressed="true">All</button>' +
         years.map((y) => `<button type="button" class="trip-filter-btn" data-year="${y}" aria-pressed="false">${y}</button>`).join("");
-      row.hidden = years.length < 2;
+      row.hidden = years.length < 2;   // nothing to filter with a single year (the buttons appear once trips span 2+ years)
       row.addEventListener("click", (e) => {
         const btn = e.target.closest(".trip-filter-btn");
         if (!btn) return;

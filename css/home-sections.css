@@ -37,7 +37,7 @@ a.press-logo:hover{opacity:1;background:var(--white);}
 .faq-toc{position:sticky;top:24px;display:flex;flex-direction:column;gap:2px;border-left:2px solid var(--line);}
 .faq-toc .toc-title{font-weight:800;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);padding:0 0 10px 16px}
 .faq-toc a{display:block;padding:7px 0 7px 16px;margin-left:-2px;border-left:2px solid transparent;font-weight:600;color:#3c4048;text-decoration:none;transition:color .15s ease,border-color .15s ease}
-.faq-toc a:hover{color:var(--green-dark);border-left-color:var(--green);}
+.faq-toc a:hover, .faq-toc a.active{color:var(--green-dark);border-left-color:var(--green);}
 .faq-group{scroll-margin-top:24px;}
 .faq-group + .faq-group{margin-top:44px;}
 .faq-group h2{margin-bottom:6px}
@@ -46,10 +46,16 @@ a.press-logo:hover{opacity:1;background:var(--white);}
 .faq-ask p{margin:0;color:#c7ccd1}
 @media (max-width:860px){
   .faq-layout{grid-template-columns:1fr;gap:28px;}
-  .faq-toc{position:static;flex-direction:row;flex-wrap:wrap;gap:8px;border-left:none;}
+  /* Phones + tablets (user 2026-12-04): the topics are a sticky bar like the trip pages' subnav (one line that scrolls
+     sideways, the current topic underlined; faq.html's script marks it), not a wrap of boxed buttons */
+  .faq-toc{position:sticky;top:0;z-index:50;flex-direction:row;flex-wrap:nowrap;gap:2px;overflow-x:auto;border-left:none;
+    margin:0 -24px;padding:0 14px;background:rgba(255,253,247,0.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);
+    scrollbar-width:none;-ms-overflow-style:none;}
+  .faq-toc::-webkit-scrollbar{display:none;}
   .faq-toc .toc-title{display:none;}
-  .faq-toc a{margin:0;padding:7px 14px;border:1px solid var(--line);border-radius:4px;background:var(--white)}
-  .faq-toc a:hover{border-color:var(--green);}
+  .faq-toc a{margin:0;padding:13px 10px 10px;border:none;border-bottom:3px solid transparent;border-radius:0;background:none;white-space:nowrap;color:var(--muted);}
+  .faq-toc a:hover, .faq-toc a.active{color:var(--dark);border-bottom-color:var(--green);}
+  .faq-group{scroll-margin-top:62px;}
 }
 
 .hero h1{font-size:clamp(32px,4.6vw,52px);}

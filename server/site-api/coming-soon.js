@@ -2,9 +2,11 @@
 // (js/coming-soon.js), managed in admin -> Website -> Coming Soon Trips. Kept here, on the website's own server.
 //
 // A trip: { id, slug, name, photo (a site path or /site-api/coming-soon/photo/<file>, or null), photoPosition,
-//   show (in the carousel or not), sortOrder, createdAt, updatedAt }. Old trips are switched off, never deleted.
-// slug is made from the name when the trip is created and never changes after that: it's the trip's ID everywhere
-// (the waitlist popup saves sign-ups in the cruise API as tripSlug "idea-<slug>"; the share link is /coming-soon/<slug>).
+//   sharePhoto (a 1200x630 JPG made by the admin from the uploaded photo, for WhatsApp / Facebook link previews), show (in the
+//   carousel or not), sortOrder, createdAt, updatedAt, deletedAt? }.
+// slug is made from the name when the trip is created and never changes after that: it is the trip ID everywhere (its page
+// is /coming-soon/<slug> = coming-soon-trip.html; its form saves sign-ups in the cruise API as tripSlug "idea-<slug>").
+// Deleting only sets deletedAt (kept in the file, hidden everywhere), so a deleted slug is never reused.
 'use strict';
 const fs = require('fs');
 const fsp = require('fs/promises');
@@ -35,6 +37,14 @@ function validateComingSoon(body, { partial = false } = {}) {
     if (!buf.length || buf.length > MAX_PHOTO) return { error: 'That photo is too large (max 900 KB after resizing).' };
     out.photoFile = { ext: m[1] === 'jpeg' ? 'jpg' : m[1], buf };
   }
+  // the link-preview picture: a JPG (WhatsApp doesn't show WebP previews), made by the admin page from the same photo
+  if (body.shareData !== undefined && body.shareData !== null) {
+    const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(body.shareData));
+    if (!m) return { error: 'The sharing picture must be a JPEG.' };
+    const buf = Buffer.from(m[1], 'base64');
+    if (!buf.length || buf.length > MAX_PHOTO) return { error: 'The sharing picture is too large.' };
+    out.shareFile = { ext: 'jpg', buf };
+  }
   return { value: out };
 }
 
@@ -46,28 +56,31 @@ function newSlug(name, rows) {
   return slug;
 }
 
-async function savePhoto(dataDir, slug, photoFile) {
+async function savePhoto(dataDir, slug, photoFile, suffix = '') {
   const dir = path.join(dataDir, 'coming-soon-photos');
   await fsp.mkdir(dir, { recursive: true });
-  const file = `${slug}-${crypto.randomBytes(4).toString('hex')}.${photoFile.ext}`;
+  const file = `${slug}-${crypto.randomBytes(4).toString('hex')}${suffix}.${photoFile.ext}`;
   await fsp.writeFile(path.join(dir, file), photoFile.buf);
   return `/site-api/coming-soon/photo/${file}`;
 }
 
 function photoPath(dataDir, file) {
-  if (!/^[a-z0-9-]+-[0-9a-f]{8}\.(webp|jpg|png)$/.test(file)) return null;
+  if (!/^[a-z0-9-]+-[0-9a-f]{8}(-share)?\.(webp|jpg|png)$/.test(file)) return null;
   const p = path.join(dataDir, 'coming-soon-photos', file);
   return fs.existsSync(p) ? p : null;
 }
 
-// /coming-soon/<slug> (Caddy sends it here): the trip's own title and photo for WhatsApp / Facebook link previews,
-// then on to the home page with ?waitlist=<slug>, where js/waitlist.js opens that trip's waitlist form.
+// The picture for link previews: the trip's sharing JPG, else its photo if that's a JPG, else the site's default.
+const shareImage = (t) => `${SITE}${t && (t.sharePhoto || (/\.jpe?g$/i.test(t.photo || '') && t.photo)) || '/images/share/worldschooling-journeys.jpg'}`;
+
+// /coming-soon/<slug> for link-preview robots (WhatsApp, Facebook...: Caddy @comingSoonBot sends only them here; people get
+// the real page, coming-soon-trip.html): the trip's own title, text and picture. Like preview.js for cruises: no redirect.
 function linkPage(trip, slug) {
-  const target = `/?waitlist=${encodeURIComponent(slug)}`;
+  const url = `${SITE}/coming-soon/${slug}`;
   const name = trip ? trip.name : 'Coming Soon trips';
   const heading = trip ? `${name}: Join the Waitlist` : 'Coming Soon trips';
   const desc = 'A Worldschooling Journeys trip idea for homeschool and worldschooling families. Leave your email and we\'ll let you know if it becomes a real trip.';
-  const photo = trip && trip.photo ? `${SITE}${trip.photo}` : `${SITE}/images/share/worldschooling-journeys.jpg`;
+  const photo = shareImage(trip);
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -80,20 +93,18 @@ function linkPage(trip, slug) {
 <meta property="og:site_name" content="Worldschooling Journeys">
 <meta property="og:title" content="${esc(heading)}">
 <meta property="og:description" content="${esc(desc)}">
-<meta property="og:url" content="${SITE}/coming-soon/${esc(slug)}">
+<link rel="canonical" href="${esc(url)}">
+<meta property="og:url" content="${esc(url)}">
 <meta property="og:image" content="${esc(photo)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(heading)}">
 <meta name="twitter:description" content="${esc(desc)}">
 <meta name="twitter:image" content="${esc(photo)}">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
-<meta http-equiv="refresh" content="0; url=${esc(target)}">
-<script>location.replace(${JSON.stringify(target)});</script>
-<style>body{font-family:'Segoe UI',Arial,sans-serif;background:#f4f1e9;color:#152230;text-align:center;padding:60px 20px}a{color:#708F53;font-weight:700}</style>
 </head>
-<body>
-<p>Taking you to the <a href="${esc(target)}">${esc(name)} waitlist</a>...</p>
-</body>
+<body><h1>${esc(heading)}</h1><p>${esc(desc)}</p><p><img src="${esc(photo)}" alt="" width="600"></p><p><a href="${esc(url)}">${esc(url)}</a></p></body>
 </html>
 `;
 }

@@ -19,10 +19,12 @@
 //
 //   GET    /site-api/coming-soon                      public: the Coming Soon trips shown in the carousel (coming-soon.js)
 //   GET    /site-api/coming-soon?all=1                staff login: every Coming Soon trip, shown or not
-//   POST   /site-api/coming-soon                      staff login: add one { name, show, photoData? }
+//   POST   /site-api/coming-soon                      staff login: add one { name, show, photoData?, shareData? }
 //   PUT    /site-api/coming-soon/:id                  staff login: change name / show / order / photo (the slug never changes)
+//   DELETE /site-api/coming-soon/:id                  staff login: delete it (kept in the file as deletedAt; sign-ups untouched)
 //   GET    /site-api/coming-soon/photo/:file          public: an uploaded Coming Soon photo
-//   GET    /site-api/coming-soon/link/:slug           public: the /coming-soon/<slug> share page (Caddy sends that address here)
+//   GET    /site-api/coming-soon/trip/:slug           public: one trip (not deleted) for its page, coming-soon-trip.html
+//   GET    /site-api/coming-soon/link/:slug           public: the link-preview page of /coming-soon/<slug> (Caddy sends preview robots here)
 //   GET    /site-api/health
 //   GET    /site-api/testimonials[?category=cruise]   public
 //   POST   /site-api/testimonials                     staff login
@@ -339,7 +341,7 @@ function createServer({ dataDir, seedDir, secret, mail = mailConfig(), mailer = 
 
     // ---- Coming Soon trips (coming-soon.js): public list, admin list + add/edit, photos, share-link pages ----
     if (p === '/site-api/coming-soon' && req.method === 'GET') {
-      const rows = (await comingSoon.load()).slice().sort(CS.bySort);
+      const rows = (await comingSoon.load()).filter((t) => !t.deletedAt).sort(CS.bySort);   // deleted trips are kept in the file only
       if (url.searchParams.get('all')) {
         if (!isStaff(req)) return send(res, 401, { message: 'Please log in again.' });
         return send(res, 200, rows);
@@ -354,9 +356,15 @@ function createServer({ dataDir, seedDir, secret, mail = mailConfig(), mailer = 
       res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
       return res.end(req.method === 'HEAD' ? undefined : await fsp.readFile(file));
     }
+    // one trip for its own page (coming-soon-trip.html at /coming-soon/<slug>): any trip not deleted, shown in the carousel or not
+    const csTrip = p.match(/^\/site-api\/coming-soon\/trip\/([a-z0-9-]{1,80})$/);
+    if (csTrip && req.method === 'GET') {
+      const t = (await comingSoon.load()).find((r) => r.slug === csTrip[1] && !r.deletedAt);
+      return t ? send(res, 200, CS.publicView(t)) : send(res, 404, { message: 'This trip is no longer available.' });
+    }
     const csLink = p.match(/^\/site-api\/coming-soon\/link\/([a-z0-9-]{1,80})$/);
     if (csLink && (req.method === 'GET' || req.method === 'HEAD')) {
-      const trip = (await comingSoon.load()).find((t) => t.slug === csLink[1]) || null;
+      const trip = (await comingSoon.load()).find((t) => t.slug === csLink[1] && !t.deletedAt) || null;
       res.writeHead(trip ? 200 : 404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff' });
       return res.end(req.method === 'HEAD' ? undefined : CS.linkPage(trip, csLink[1]));
     }
@@ -366,7 +374,7 @@ function createServer({ dataDir, seedDir, secret, mail = mailConfig(), mailer = 
       const { value, error } = CS.validateComingSoon(await readBody(req, 1600 * 1024), { partial: req.method === 'PUT' });
       if (error) return send(res, 400, { message: error });
       const now = new Date().toISOString();
-      const { photoFile, ...fields } = value;
+      const { photoFile, shareFile, ...fields } = value;
       if (req.method === 'POST') {
         let created;
         await comingSoon.change((rows) => {
@@ -377,20 +385,35 @@ function createServer({ dataDir, seedDir, secret, mail = mailConfig(), mailer = 
         });
         if (photoFile) {
           const photo = await CS.savePhoto(dataDir, created.slug, photoFile);
-          created = await comingSoon.change((rows) => { const t = rows.find((r) => r.id === created.id); if (!t) return null; t.photo = photo; return t; });
+          const sharePhoto = shareFile ? await CS.savePhoto(dataDir, created.slug, shareFile, '-share') : null;
+          created = await comingSoon.change((rows) => { const t = rows.find((r) => r.id === created.id); if (!t) return null; t.photo = photo; t.sharePhoto = sharePhoto; return t; });
         }
         return send(res, 201, created);
       }
-      const existing = (await comingSoon.load()).find((t) => t.id === csOne[1]);
+      const existing = (await comingSoon.load()).find((t) => t.id === csOne[1] && !t.deletedAt);
       if (!existing) return send(res, 404, { message: 'Coming Soon trip not found.' });
       const photo = photoFile ? await CS.savePhoto(dataDir, existing.slug, photoFile) : undefined;
+      const sharePhoto = photoFile && shareFile ? await CS.savePhoto(dataDir, existing.slug, shareFile, '-share') : null;
       const row = await comingSoon.change((rows) => {
-        const t = rows.find((r) => r.id === csOne[1]);
+        const t = rows.find((r) => r.id === csOne[1] && !r.deletedAt);
         if (!t) return null;
-        Object.assign(t, fields, photo ? { photo } : {}, { updatedAt: now });   // the slug never changes
+        // the slug never changes; a new photo starts centered
+        Object.assign(t, fields, photo ? { photo, sharePhoto, photoPosition: fields.photoPosition || '' } : {}, { updatedAt: now });
         return t;
       });
       return row ? send(res, 200, row) : send(res, 404, { message: 'Coming Soon trip not found.' });
+    }
+    // Delete (staff login): the trip disappears from the admin, the carousel and its share link. It stays in the data file
+    // marked deletedAt, so its slug is never given to a new trip (its sign-ups would attach to that one) and it can be undone
+    // by removing deletedAt in data/coming-soon.json. Its sign-ups (cruise API) are not touched.
+    if (csOne && req.method === 'DELETE') {
+      if (!isStaff(req)) return send(res, 401, { message: 'Please log in again.' });
+      const gone = await comingSoon.change((rows) => {
+        const t = rows.find((r) => r.id === csOne[1] && !r.deletedAt);
+        if (!t) return null;
+        t.deletedAt = new Date().toISOString(); t.show = false; return t;
+      });
+      return gone ? send(res, 200, { ok: true }) : send(res, 404, { message: 'Coming Soon trip not found.' });
     }
 
     if (p === '/site-api/testimonials' && req.method === 'GET') {

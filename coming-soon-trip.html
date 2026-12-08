@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<title>Coming Soon | Worldschooling Journeys</title>
+<meta name="description" content="A Worldschooling Journeys trip idea for homeschool and worldschooling families. Join the waitlist and we'll let you know if it becomes a real trip.">
+<!-- Served for every /coming-soon/<slug> address (Caddy @comingSoonPage, server.js locally): one page per Coming Soon trip,
+     filled in from the website server (GET /site-api/coming-soon/trip/<slug>; trips are managed in admin -> Website ->
+     Coming Soon Trips). Link-preview robots get the website server's preview page instead (with the trip's own picture). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Titillium+Web:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/nav.css">
+<link rel="stylesheet" href="/css/footer.css">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/css/content-page.css">
+<style>
+  /* One Coming Soon trip: the postcard photo (like the carousel cards) + title + waitlist form, on the same dark band */
+  .cst{background:var(--dark);color:var(--white);padding:64px 0 76px;min-height:60vh;}
+  .cst-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:56px;align-items:center;}
+  .cst [hidden]{display:none !important;}
+  .cst-card{background:var(--white);padding:12px;border-radius:6px;box-shadow:0 18px 40px rgba(0,0,0,0.4);transform:rotate(-1.2deg);}
+  .cst-photo{position:relative;aspect-ratio:4/3.2;border-radius:3px;overflow:hidden;background:linear-gradient(135deg, var(--dark-soft) 0%, var(--blue) 55%, var(--green-dark) 100%);}
+  .cst-photo img{width:100%;height:100%;object-fit:cover;display:block;}
+  .cst-stamp{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:2px dashed rgba(255,253,247,0.9);background:rgba(21,34,48,0.55);color:var(--white);display:flex;align-items:center;justify-content:center;font-size:17px;}
+  .cst-caption{font-family:'Caveat',cursive;font-size:24px;color:var(--dark);padding:10px 6px 2px;text-align:center;}
+  .cst .eyebrow{color:var(--gold);}
+  .cst h1{font-family:'Libre Baskerville',serif;font-size:clamp(30px,4vw,44px);line-height:1.15;margin:0 0 16px;color:var(--white);}
+  .cst-text{color:rgba(255,253,247,0.8);font-size:17px;line-height:1.6;margin:0 0 26px;max-width:520px;}
+  .cst-desc{color:rgba(255,253,247,0.9);font-size:17px;line-height:1.65;margin:0 0 22px;max-width:560px;white-space:pre-line;}
+  .cst-desc:empty{display:none;}
+  .cst-form{background:var(--white);color:var(--dark);border-radius:12px;padding:24px 24px 22px;max-width:460px;box-shadow:0 14px 30px rgba(0,0,0,0.3);}
+  .cst-form h2{font-family:'Libre Baskerville',serif;font-size:19px;margin:0 0 14px;}
+  .cst-field{display:block;margin-bottom:12px;}
+  .cst-field span{display:block;font-size:13px;font-weight:700;margin-bottom:5px;}
+  .cst-field input{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:8px;padding:11px 12px;font:inherit;font-size:16px;background:#fffdf7;}
+  .cst-field input:focus{outline:none;border-color:var(--green-dark);}
+  .cst-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;}
+  .cst-error{color:#b8402a;font-size:14px;min-height:0;margin:2px 0 10px;}
+  .cst-error:empty{display:none;}
+  .cst-form .btn{width:100%;}
+  .cst-done h2{margin-bottom:8px;}
+  .cst-done p{color:var(--muted);margin:0 0 16px;line-height:1.55;}
+  .cst-more{display:inline-block;margin-top:18px;color:var(--green-soft, #b9cfa2);font-weight:700;}
+  .cst-missing{text-align:center;padding:40px 0;}
+  .cst-missing p{color:rgba(255,253,247,0.8);font-size:17px;max-width:520px;margin:0 auto 24px;}
+  .cst[aria-busy="true"] .cst-grid{visibility:hidden;}
+  @media (max-width:860px){
+    .cst{padding:34px 0 52px;}
+    .cst-grid{grid-template-columns:1fr;gap:30px;}
+    .cst-card{transform:none;max-width:560px;}
+    .cst-form{max-width:none;}
+  }
+</style>
+</head>
+<body>
+
+<!-- GLOBAL NAV -->
+<!-- include nav -->
+
+<main class="cst" id="cst" aria-busy="true">
+  <div class="wrap">
+    <div class="cst-grid" id="cstTrip">
+      <div class="cst-card">
+        <div class="cst-photo" id="cstPhoto"><div class="cst-stamp" aria-hidden="true">&#10022;</div></div>
+        <div class="cst-caption">Coming soon&hellip;</div>
+      </div>
+      <div>
+        <div class="eyebrow">Coming Soon &middot; Trip Idea</div>
+        <h1 id="cstTitle"></h1>
+        <p class="cst-desc" id="cstDesc"></p>
+        <p class="cst-text">This trip is still in the idea stage. Join the waitlist so we know you're interested, and we'll let you know if it becomes a real trip.</p>
+        <form class="cst-form" id="cstForm" novalidate>
+          <h2>Join the Waitlist</h2>
+          <label class="cst-field"><span>Name</span><input type="text" name="fullName" autocomplete="name" required maxlength="120"></label>
+          <label class="cst-field"><span>Email</span><input type="email" name="email" autocomplete="email" required maxlength="200"></label>
+          <label class="cst-hp" aria-hidden="true">Leave this empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+          <div class="cst-error" id="cstError" role="alert"></div>
+          <button type="submit" class="btn btn-primary" id="cstSubmit">Join the Waitlist</button>
+        </form>
+        <div class="cst-form cst-done" id="cstDone" hidden>
+          <h2>You're on the list!</h2>
+          <p>Thank you! Your interest helps us decide which trips to plan next. We'll email you if this one goes ahead.</p>
+          <a href="/worldschooling-trips.html" class="btn btn-primary">See Our Current Trips</a>
+        </div>
+      </div>
+    </div>
+    <div class="cst-missing" id="cstMissing" hidden>
+      <div class="eyebrow">Coming Soon</div>
+      <h1>This trip isn't available any more</h1>
+      <p>It may have been renamed or taken off our list. Have a look at our other trip ideas and current trips.</p>
+      <a href="/#coming-soon" class="btn btn-primary">See Our Trip Ideas</a>
+    </div>
+  </div>
+</main>
+
+<!-- include footer -->
+
+<script src="/js/nav.js"></script>
+<script>
+(function () {
+  const API = 'https://api.worldschoolingjourneys.com';
+  const slug = (location.pathname.match(/^\/coming-soon\/([a-z0-9-]{1,80})\/?$/) || [])[1];
+  const $ = (id) => document.getElementById(id);
+  let trip = null;
+
+  function missing() {
+    $('cstTrip').hidden = true; $('cstMissing').hidden = false; $('cst').removeAttribute('aria-busy');
+    const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex'; document.head.appendChild(m);
+  }
+  if (!slug) return missing();
+
+  fetch(`/site-api/coming-soon/trip/${slug}`).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((t) => {
+    trip = t;
+    $('cstTitle').textContent = t.name;
+    if (t.description) $('cstDesc').textContent = t.description;   // added later in admin
+    if (t.photo) {
+      const img = document.createElement('img');
+      img.src = t.photo; img.alt = t.name;
+      if (t.photoPosition) img.style.objectPosition = t.photoPosition;
+      $('cstPhoto').prepend(img);
+    }
+    document.title = `${t.name}: Join the Waitlist | Worldschooling Journeys`;
+    const canon = document.createElement('link'); canon.rel = 'canonical'; canon.href = `https://worldschoolingjourneys.com/coming-soon/${t.slug}`;
+    document.head.appendChild(canon);
+    $('cst').removeAttribute('aria-busy');
+  }).catch(missing);
+
+  const form = $('cstForm'), err = $('cstError'), btn = $('cstSubmit');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!trip) return;
+    const fullName = form.elements.fullName.value.trim(), email = form.elements.email.value.trim();
+    if (!fullName) { err.textContent = 'Please enter your name.'; form.elements.fullName.focus(); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'Please enter a valid email address.'; form.elements.email.focus(); return; }
+    err.textContent = ''; btn.disabled = true; btn.textContent = 'Sending…';
+    try {
+      // the same sign-up as before: the cruise system's trip waitlist, tripSlug "idea-<slug>" (admin shows it under the trip)
+      const res = await fetch(`${API}/trip-waitlist`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tripSlug: `idea-${trip.slug}`, tripName: trip.name, detail: 'Coming Soon idea', fullName, email, website: form.elements.website.value }),
+      });
+      if (!res.ok) { const data = await res.json().catch(() => ({})); throw new Error(data.message || 'Something went wrong.'); }
+      form.hidden = true; $('cstDone').hidden = false;
+    } catch (ex) {
+      err.textContent = (ex.message && !/fetch/i.test(ex.message) ? ex.message : 'We couldn’t send that just now.') + ' Please try again, or contact us.';
+      btn.disabled = false; btn.textContent = 'Join the Waitlist';
+    }
+  });
+})();
+</script>
+</body>
+</html>

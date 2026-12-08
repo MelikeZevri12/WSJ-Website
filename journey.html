@@ -336,6 +336,7 @@
   }
   /* PRICING ADDITIONS */
   .cabin-tile .cprice-wait{font-size:12.5px;font-weight:700;color:var(--sunset-1);}
+  .sold-out-ribbon.long{top:26px;right:-40px;font-size:10px;letter-spacing:.04em;padding:4px 36px;}   /* "Contact Us", same as cruise-detail.html */
   .price-summary .availability-note{margin:8px 0 0;max-width:460px;font-size:14px;line-height:1.5;color:var(--dark);}
   .price-summary .availability-note[hidden]{display:none;}
   .price-breakdown{list-style:none;margin:10px 0 0;padding:0;font-size:12.5px;color:var(--muted);}
@@ -596,7 +597,7 @@
             <div class="t-label" id="totalLabel">Total for your family</div>
             <div class="t-value" id="totalPrice"></div>
             <div class="t-sub" id="perPerson"></div>
-            <p class="availability-note" id="availabilityNote" hidden><strong>All cabins are showing as sold out right now, but availability changes all the time.</strong> Contact us and we'll check what we can find for your family.</p>
+            <p class="availability-note" id="availabilityNote" hidden><strong>Cabins on this journey are available on request, and availability changes all the time.</strong> Contact us and we'll check what we can find for your family.</p>
             <ul class="price-breakdown" id="priceBreakdown"></ul>
           </div>
           <div class="price-meta">
@@ -1474,14 +1475,13 @@ function renderPricing(){
   }
   cabinGrid.innerHTML = shownCabins.map(c => {
     const p = priceFor(sel, guests, c.key);
-    const blockedLeg = p == null ? legsIn(sel).find(l => legPrice(l, sel, guests, c.key) == null) : null;
-    // Whole journey: a cruise's sold-out mark only blocks a cabin when that cabin has no price at all on it.
-    const waitlisted = p == null && !!blockedLeg.soldOut[guests]?.[c.key];
+    // No price for this cabin on this stretch (sold out, or not entered yet on one of the cruises): the same card as on the
+    // cruise pages, "Contact Us" + "Contact for availability" (user's rule 2026-12-04: the default for any card without a price).
     return `<div class="cabin-tile ${c.key === cabin ? 'active' : ''} ${p == null ? 'sold-out' : ''}" data-cabin="${escapeHtml(c.key)}">
-      ${waitlisted ? '<div class="sold-out-ribbon">Waitlist</div>' : ''}
+      ${p == null ? '<div class="sold-out-ribbon long">Contact Us</div>' : ''}
       ${c.photo ? `<div class="photo-slot cabin-photo has-image"><img src="${pictureUrl(c.photo)}" alt="${escapeHtml(c.name)} cabin"></div>` : `<div class="photo-slot cabin-photo"><span>${escapeHtml(c.name)} photo</span></div>`}
       <div class="cname">${escapeHtml(c.name)}</div>
-      ${p == null ? `<div class="cprice-wait">${waitlisted ? 'Waitlisted' : 'Price coming soon'} on ${blockedLeg.from} → ${blockedLeg.to}</div>`
+      ${p == null ? `<div class="cprice cprice-soldout">Contact for availability</div>`
                   : `<div class="cprice">${fmt(p)} <small>/ family</small></div>`}
     </div>`;
   }).join('');
@@ -1490,7 +1490,8 @@ function renderPricing(){
   const total = cabin ? priceFor(sel, guests, cabin) : null;
   // No cabin can be booked for this party size because cabins are sold out (the total would say
   // "Waitlist"): the button says "Contact for Availability" and a short note replaces the total.
-  const checkFirst = total == null && noPriceLabel(sel, guests) === 'Waitlist';
+  // (since 2026-12-04 also when a price just isn't entered yet: every cabin card without a price says "Contact for availability")
+  const checkFirst = total == null;
   document.getElementById('reserveBtn').textContent = checkFirst ? 'Contact for Availability' : 'Book This Cabin';
   document.getElementById('availabilityNote').hidden = !checkFirst;
   for (const id of ['totalLabel', 'totalPrice', 'perPerson']) document.getElementById(id).style.display = checkFirst ? 'none' : '';
@@ -2117,7 +2118,9 @@ async function loadDepartures(){
   });
   const perNight = listed.every(p => p != null) && totalNights ? listed.reduce((a, p) => a + p, 0) / totalNights : null;
   const upcoming = others
-    .filter((c) => !ownIds.has(c.id) && isPublishableCruise(c) && !c.soldOut && c.departureDate.slice(0, 10) >= todayStr)
+    // only cruises families can still book: not marked sold out, and at least one cabin type not sold out
+    .filter((c) => !ownIds.has(c.id) && isPublishableCruise(c) && !c.soldOut && c.departureDate.slice(0, 10) >= todayStr
+      && !((c.cabinPrices || []).some((r) => r.soldOut) && !(c.cabinPrices || []).some((r) => !r.soldOut && r.price != null)))
     .map((c) => ({ ...c, fromPrice: depStartingPrice(c) }))
     .sort((a, b) => new Date(a.departureDate) - new Date(b.departureDate));
   const nightly = (c) => (c.fromPrice != null && c.nights ? c.fromPrice / c.nights : null);

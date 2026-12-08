@@ -148,35 +148,8 @@
 </section>
 
 
-<!-- CRUISES: now first, since land trips only make sense once you know cruises exist -->
+<!-- GUIDED LAND TRIPS: first (land trips are prioritized over cruises since 2026-12-06) -->
 <section class="trip-strip tone-sky trip-strip-top">
-  <div class="wrap">
-    <div class="trip-block">
-      <div class="trip-block-head">
-        <div class="trip-block-copy">
-          <div class="eyebrow tone-teal">Community-Led Cruises</div>
-          <h2>The ship provides the structure. We provide the connections.</h2>
-          <p class="trip-block-intro">Same price the cruise line charges. What we add is the community of families that get you.</p>
-          <div class="trip-tags">
-            <span class="trip-tag">No extra fee to join</span>
-            <span class="trip-tag">Built-in community</span>
-            <span class="trip-tag">Group excursions at cost</span>
-            <span class="trip-tag">Personal support before and during</span>
-          </div>
-        </div>
-        <div class="trip-block-actions">
-          <div class="trip-filter-row" data-filter-target="cruise-grid" role="group" aria-label="Filter by departure year"><!-- year buttons built by js/trip-strips.js --></div>
-          <a href="/worldschooling-trips.html#cruises" class="spotlight-see-all">See All Cruises &rarr;</a>
-        </div>
-      </div>
-  <div class="spotlight-grid" id="cruise-grid"><!-- filled by js/trip-strips.js --></div>
-      <p class="trip-empty-note" data-empty-for="cruise-grid" hidden>No cruises in that year yet. Check back soon.</p>
-    </div>
-  </div>
-</section>
-
-<!-- LAND TRIPS: now second -->
-<section class="trip-strip tone-sky trip-strip-bottom">
   <div class="wrap">
     <div class="trip-block">
       <div class="trip-block-head">
@@ -198,6 +171,33 @@
       </div>
   <div class="spotlight-grid" id="land-grid"><!-- filled by js/trip-strips.js --></div>
       <p class="trip-empty-note" data-empty-for="land-grid" hidden>No land trips in that year yet. Check back soon.</p>
+    </div>
+  </div>
+</section>
+
+<!-- COMMUNITY-LED CRUISES: second (land trips come first since 2026-12-06) -->
+<section class="trip-strip tone-sky trip-strip-bottom">
+  <div class="wrap">
+    <div class="trip-block">
+      <div class="trip-block-head">
+        <div class="trip-block-copy">
+          <div class="eyebrow tone-teal">Community-Led Cruises</div>
+          <h2>The ship provides the structure. We provide the connections.</h2>
+          <p class="trip-block-intro">Same price the cruise line charges. What we add is the community of families that get you.</p>
+          <div class="trip-tags">
+            <span class="trip-tag">No extra fee to join</span>
+            <span class="trip-tag">Built-in community</span>
+            <span class="trip-tag">Group excursions at cost</span>
+            <span class="trip-tag">Personal support before and during</span>
+          </div>
+        </div>
+        <div class="trip-block-actions">
+          <div class="trip-filter-row" data-filter-target="cruise-grid" role="group" aria-label="Filter by departure year"><!-- year buttons built by js/trip-strips.js --></div>
+          <a href="/worldschooling-trips.html#cruises" class="spotlight-see-all">See All Cruises &rarr;</a>
+        </div>
+      </div>
+  <div class="spotlight-grid" id="cruise-grid"><!-- filled by js/trip-strips.js --></div>
+      <p class="trip-empty-note" data-empty-for="cruise-grid" hidden>No cruises in that year yet. Check back soon.</p>
     </div>
   </div>
 </section>
@@ -259,7 +259,7 @@
 
 
 <!-- COMING SOON -->
-<div class="coming-soon">
+<div class="coming-soon" id="coming-soon">
   <div class="wrap">
     <div class="eyebrow">On The Roadmap</div>
     <h3>Coming Soon</h3>

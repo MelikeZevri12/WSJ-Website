@@ -117,6 +117,9 @@
     // Details required whenever they're asked for; the button names what's being sent.
     function applyMode() {
       form.querySelectorAll('[data-book-required]').forEach((el) => { el.required = wantsDetails(); });
+      // "Add the passenger details now?" is only asked for a pricing question; skipped, it mustn't count as unanswered
+      // (otherwise the finished form looks incomplete and e.g. the newsletter sign-up in js/newsletter.js stays out)
+      form.querySelectorAll('input[name="detailsNow"]').forEach((r) => { r.required = mode() === 'pricing'; });
       opts.submitBtn.textContent = mode() === 'pricing' ? 'Send My Question' : 'Send Booking Request';
       updateProgress();
     }

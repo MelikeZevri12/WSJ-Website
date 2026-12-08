@@ -14,10 +14,26 @@
     var msg = form.querySelector('.cf-msg');
     var chips = form.querySelectorAll('.reason-chip input');
 
+    // Phones (user 2026-12-04): the reason is a dropdown instead of the chips (css/content-page.css shows one or the other).
+    // The dropdown has no name of its own: picking an option ticks the matching radio, so sending works the same way.
+    var select = document.createElement('select');
+    select.className = 'reason-select';
+    select.setAttribute('aria-label', 'Reason for contacting us');
+    select.innerHTML = '<option value="">Choose a reason…</option>' + Array.prototype.map.call(chips, function (i) {
+      return '<option value="' + i.value + '">' + i.closest('.reason-chip').textContent.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</option>';
+    }).join('');
+    form.querySelector('.reason-chips').after(select);
+    select.addEventListener('change', function () {
+      chips.forEach(function (i) { i.checked = i.value === select.value; });
+      chips.forEach(function (i) { i.closest('.reason-chip').classList.toggle('active', i.checked); });
+      if (msg.classList.contains('nl-err')) say('', '');
+    });
+
     // .active mirrors the checked radio (styling for browsers without :has)
     chips.forEach(function (input) {
       input.addEventListener('change', function () {
         chips.forEach(function (i) { i.closest('.reason-chip').classList.toggle('active', i.checked); });
+        select.value = (form.querySelector('.reason-chip input:checked') || {}).value || '';
         if (msg.classList.contains('nl-err')) say('', '');
       });
     });
@@ -35,7 +51,7 @@
       var reason = (form.querySelector('.reason-chip input:checked') || {}).value;
       if (!fullName) { say('Please enter your name.', 'nl-err'); f.fullName.focus(); return; }
       if (!EMAIL_RE.test(email)) { say('Please enter a valid email address.', 'nl-err'); f.email.focus(); return; }
-      if (!reason) { say('Please choose a reason for contacting us.', 'nl-err'); chips[0].focus(); return; }
+      if (!reason) { say('Please choose a reason for contacting us.', 'nl-err'); (select.offsetParent ? select : chips[0]).focus(); return; }
       if (!message) { say('Please write a message.', 'nl-err'); f.message.focus(); return; }
 
       btn.disabled = true; var label = btn.textContent; btn.textContent = 'Sending…'; say('', '');

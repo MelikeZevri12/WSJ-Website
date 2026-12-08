@@ -325,14 +325,41 @@ test('Coming Soon trips: public list only shows switched-on ones, staff add/chan
     assert.ok(!(await s.call('GET', '/coming-soon', null, null)).body.some((t) => t.slug === 'iceland-northern-lights'));
     assert.equal((await s.call('POST', '/coming-soon', { name: 'x', show: true })).status, 400);
     assert.equal((await s.call('PUT', '/coming-soon/cs-nope', { show: true })).status, 404);
-    // the share page: its own title + photo, then on to the home page's waitlist
+    // the link-preview page: its own title + picture (a JPG photo is used as it is), no redirect
     const link = await fetch(`${s.base}/coming-soon/link/japan-cherry-blossoms`);
     const html = await link.text();
     assert.equal(link.status, 200);
     assert.match(html, /og:title" content="Cherry Blossoms Japan Retreat: Join the Waitlist"/);
-    assert.match(html, /og:image" content="https:\/\/worldschoolingjourneys\.com\/images\/site\/coming-soon-japan/);
-    assert.match(html, /url=\/\?waitlist=japan-cherry-blossoms/);
+    assert.match(html, /og:image" content="https:\/\/worldschoolingjourneys\.com\/images\/site\/coming-soon-japan-ca7aa8b1b5\.jpg"/);
+    assert.match(html, /og:url" content="https:\/\/worldschoolingjourneys\.com\/coming-soon\/japan-cherry-blossoms"/);
+    assert.doesNotMatch(html, /refresh|location\.replace/);
     assert.equal((await fetch(`${s.base}/coming-soon/link/no-such-trip`)).status, 404);
+    // no photo yet: the site's default sharing picture
+    assert.match(await (await fetch(`${s.base}/coming-soon/link/maldives-ocean-life`)).text(), /og:image" content="https:\/\/worldschoolingjourneys\.com\/images\/share\/worldschooling-journeys\.jpg"/);
+    // a photo uploaded with its sharing JPG: the preview uses the JPG; a WebP photo alone isn't used for previews
+    const jpg = 'data:image/jpeg;base64,' + Buffer.from('fake-jpg-bytes').toString('base64');
+    const withShare = await s.call('PUT', '/coming-soon/cs-maldives-ocean-life', { photoData: png, shareData: jpg });
+    assert.match(withShare.body.sharePhoto, /^\/site-api\/coming-soon\/photo\/maldives-ocean-life-[0-9a-f]{8}-share\.jpg$/);
+    assert.equal((await fetch(s.base + withShare.body.sharePhoto.replace('/site-api', ''))).headers.get('content-type'), 'image/jpeg');
+    assert.match(await (await fetch(`${s.base}/coming-soon/link/maldives-ocean-life`)).text(), /og:image" content="https:\/\/worldschoolingjourneys\.com\/site-api\/coming-soon\/photo\/maldives-ocean-life-[0-9a-f]{8}-share\.jpg"/);
+    assert.equal((await s.call('PUT', '/coming-soon/cs-maldives-ocean-life', { shareData: png })).status, 400);
+    // one trip for its page: shown or switched off, never deleted ones
+    const one = await s.call('GET', '/coming-soon/trip/maldives-ocean-life', null, null);
+    assert.equal(one.status, 200); assert.equal(one.body.name, 'Maldives Ocean Life'); assert.ok(one.body.photo);
+    assert.equal((await s.call('GET', '/coming-soon/trip/european-river-cruise', null, null)).status, 200);   // switched off
+    assert.equal((await s.call('GET', '/coming-soon/trip/no-such-trip', null, null)).status, 404);
+    // delete: staff only; gone from both lists and the share link; can't be changed or deleted twice; slug never reused
+    assert.equal((await s.call('DELETE', '/coming-soon/cs-sailing-in-tahiti', null, null)).status, 401);
+    assert.equal((await s.call('DELETE', '/coming-soon/cs-sailing-in-tahiti')).status, 200);
+    assert.ok(!(await s.call('GET', '/coming-soon', null, null)).body.some((t) => t.slug === 'sailing-in-tahiti'));
+    assert.ok(!(await s.call('GET', '/coming-soon?all=1')).body.some((t) => t.slug === 'sailing-in-tahiti'));
+    assert.equal((await fetch(`${s.base}/coming-soon/link/sailing-in-tahiti`)).status, 404);
+    assert.equal((await s.call('GET', '/coming-soon/trip/sailing-in-tahiti', null, null)).status, 404);
+    assert.equal((await s.call('PUT', '/coming-soon/cs-sailing-in-tahiti', { show: true })).status, 404);
+    assert.equal((await s.call('DELETE', '/coming-soon/cs-sailing-in-tahiti')).status, 404);
+    const again = await s.call('POST', '/coming-soon', { name: 'Sailing in Tahiti', show: true });
+    assert.equal(again.body.slug, 'sailing-in-tahiti-2');
+    assert.ok((await s.call('GET', '/coming-soon', null, null)).body.some((t) => t.slug === 'sailing-in-tahiti-2'));
   } finally { await s.close(); }
 });
 

@@ -113,6 +113,8 @@
   }
   .cabin-tile .cname{font-family:'Libre Baskerville',serif;font-weight:700;margin-bottom:4px}
   .cabin-tile.sold-out .cname{opacity:.5;}
+  .cabin-availability-line{font-size:14.5px;line-height:1.55;color:var(--muted);margin:4px 0 14px;}
+  .cabin-availability-line strong{color:var(--dark);}
   /* "Not Available" is longer than "Sold Out" - sit further down the corner so it fits */
   .sold-out-ribbon.long{top:26px;right:-40px;font-size:10px;letter-spacing:.04em;padding:4px 36px;}
   /* ADD-ON LEG (see templates/page-template-addon.html) - every [data-addon]
@@ -464,6 +466,7 @@
       </div>
 
       <div id="cabinArea">
+        <p class="cabin-availability-line" id="cabinAvailabilityLine" hidden><!-- e.g. "Cabin availability: Open: Balcony, Ocean View. Contact us for availability: Mini Suite." (renderAvailabilityLine) --></p>
         <div class="calc-row-label">Choose a cabin type</div>
         <div class="cabin-grid" id="cabinGrid"><!-- populated by JS --></div>
 
@@ -480,7 +483,7 @@
 
         <div class="price-summary">
           <!-- shown INSTEAD of the total when every cabin category is sold out (see applyAllCabinsSoldOutState) -->
-          <p class="availability-note" id="availabilityNote" hidden><strong>All cabins are showing as sold out right now, but availability changes all the time.</strong> Contact us and we'll check what we can find for your family.</p>
+          <p class="availability-note" id="availabilityNote" hidden><strong>Cabins on this sailing are available on request, and availability changes all the time.</strong> Contact us and we'll check what we can find for your family.</p>
           <div class="total" id="priceTotalBlock">
             <div class="t-label">Total for your family</div>
             <div class="t-value" id="totalPrice">US$5,554</div>
@@ -1681,6 +1684,7 @@ async function loadCruise(){
 
     currentCruiseId = cruise.id;
     isSoldOut = !!cruise.soldOut; // set synchronously before renderRoster's own async fetch resolves
+    cruiseOnRequest = !cruise.soldOut && allCabinsSoldOut(cruise);
     // Same "already sailed" threshold the dashboards use for Show Past
     // Cruises - a cruise departing today still counts as upcoming, not sailed.
     isSetSail = cruise.departureDate.slice(0, 10) < new Date().toISOString().slice(0, 10);
@@ -1802,6 +1806,7 @@ async function loadCruise(){
     if (isSetSail) applySetSailState(cruise);
     else applySoldOutState(cruise); // no-op unless cruise.soldOut - see its own comment
     if (!isSetSail) applyAllCabinsSoldOutState(cruise);
+    renderAvailabilityLine();
   } catch (e) {
     document.getElementById('heroTitle').textContent = 'Cruise not found';
     document.getElementById('overviewSubtitle').textContent = '';
@@ -1929,7 +1934,12 @@ function fmt(n){ return 'US$' + n.toLocaleString('en-US'); }
 
 // A cabin with no price that isn't sold out is "Not available" for that party
 // size (e.g. no 3-guest Ocean View on this ship) - drawn like a sold-out tile.
-function isCabinBookable(c, g){ return !c.soldOut[g] && c.prices[g] != null; }
+function isCabinBookable(c, g){ return !cruiseOnRequest && !c.soldOut[g] && c.prices[g] != null; }
+// Sold-out cabin TYPES never say "Sold Out" (the team's rule since 2026-12-04: so families and the ZipChat bot don't take
+// the cruise for full): those cards say "Contact Us" / "Contact for availability". With every cabin type sold out, the
+// booking buttons say "Contact for Availability" too (applyAllCabinsSoldOutState). A cruise marked Sold Out as a whole
+// in the dashboard really is full and keeps its Sold Out page + waitlist (applySoldOutState).
+let cruiseOnRequest = false;
 
 function renderCabins(){
   if (!cruiseCabinCategories.length) {
@@ -1947,12 +1957,12 @@ function renderCabins(){
       : `<div class="photo-slot cabin-photo"><span>${escapeHtml(c.name)} photo</span></div>`;
     return `
       <div class="cabin-tile ${active} ${blocked ? 'sold-out' : ''}" data-cabin="${escapeHtml(c.name)}">
-        ${blocked ? `<div class="sold-out-ribbon${isSoldOut ? '' : ' long'}">${isSoldOut ? 'Sold Out' : 'Not Available'}</div>` : ''}
+        ${blocked ? `<div class="sold-out-ribbon long">Contact Us</div>` : ''}
         ${photoEl}
         <div class="cname">${escapeHtml(c.name)}</div>
-        ${isSoldOut
-          ? `<div class="cprice cprice-soldout">No cabins left</div>`
-          : price != null ? `<div class="cprice">${fmt(price)} <small>/ family</small></div>` : `<div class="cprice cprice-soldout">Not available</div>`}
+        ${isSoldOut || cruiseOnRequest
+          ? `<div class="cprice cprice-soldout">Contact for availability</div>`
+          : price != null ? `<div class="cprice">${fmt(price)} <small>/ family</small></div>` : `<div class="cprice cprice-soldout">Contact for availability</div>`}
       </div>`;
   }).join('');
 
@@ -1986,7 +1996,7 @@ function updateSummary(){
 
   if (cat?.soldOut[guests]) {
     totalPriceEl.textContent = 'N/A';
-    perPersonEl.textContent = 'Sold out for this party size';
+    perPersonEl.textContent = 'Contact us for availability for this party size';
     sbPrice.innerHTML = '';
     return;
   }
@@ -2115,7 +2125,7 @@ async function rosterPairingLines(cruise){
       const n = (await res.json()).onEveryCruise;
       if (!n) return '';
       const sailed = isSetSail;
-      return `<div class="rf-pairing">${n} of these famil${n === 1 ? 'y' : 'ies'} ${sailed ? 'sailed' : (n === 1 ? 'is sailing' : 'are sailing')} back to back with ${escapeHtml(other.destination || 'the next cruise')} (${escapeHtml(formatSailingRange(other.departureDate, other.nights))})</div>`;
+      return `<div class="rf-pairing">${n} of these families ${sailed ? 'sailed' : (n === 1 ? 'is sailing' : 'are sailing')} back to back with ${escapeHtml(other.destination || 'the next cruise')} (${escapeHtml(formatSailingRange(other.departureDate, other.nights))})</div>`;
     } catch (e) { return ''; }
   }));
   return lines.join('');
@@ -2135,14 +2145,49 @@ function kidAgesHTML(kidAges){
   return `<div class="rf-kids">${chips.join('<span class="rf-sep">, </span>')}</div>${key ? `<div class="rf-kids-key">${key}</div>` : ''}`;
 }
 
+// Sailings that share this cruise's group (user 2026-12-08): another of our cruises on the SAME ship whose dates overlap
+// this one by 2+ nights (e.g. Barcelona → Rome, Apr 11–18, is the first week of Barcelona → Athens, Apr 11–25). Their
+// families sail together for that stretch, so each page's roster includes the other's. Add-ons and individual cruises
+// are left out; a follow-on cruise that only shares the hand-over day isn't "overlapping".
+async function sharedSailings(cruise){
+  if (!cruise?.ship?.id) return [];
+  try {
+    const res = await fetch(`${API}/cruises`);
+    if (!res.ok) return [];
+    const day = 86400000, start = (c) => Date.parse(c.departureDate.slice(0, 10) + 'T00:00:00Z'), end = (c) => start(c) + (c.nights || 0) * day;
+    return (await res.json()).filter((c) => c.id !== cruise.id && c.ship?.id === cruise.ship.id && !c.isAddOn && !c.isIndividual
+      && (Math.min(end(c), end(cruise)) - Math.max(start(c), start(cruise))) / day >= 2);
+  } catch (e) { return []; }
+}
+const rosterStatsOf = async (id) => {
+  try { const res = await fetch(`${API}/cruises/${id}/booking-requests/roster-stats`); return res.ok ? await res.json() : null; } catch (e) { return null; }
+};
+// adds up rosters: families/adults/kids, the age brackets by label, every kid age (youngest first)
+function mergeRosters(list){
+  const out = { families: 0, adults: 0, kids: 0, ageBrackets: [] };
+  let kidAges = null;
+  for (const r of list) {
+    out.families += r.families || 0; out.adults += r.adults || 0; out.kids += r.kids || 0;
+    for (const b of r.ageBrackets || []) {
+      const have = out.ageBrackets.find((x) => x.label === b.label);
+      if (have) have.count += b.count; else out.ageBrackets.push({ ...b });
+    }
+    if (r.kidAges) kidAges = (kidAges || []).concat(r.kidAges);
+  }
+  out.ageBrackets.sort((a, b) => (a.min ?? 0) - (b.min ?? 0));
+  if (kidAges) out.kidAges = kidAges.sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
+  return out;
+}
+
 async function renderRoster(cruiseId, cruise){
   let roster = { families: 0, adults: 0, kids: 0, ageBrackets: [] };
   try {
     // Aggregate-only endpoint (see backend BookingRequestController.
     // getRosterStats) - never the raw booking list, which carries real
     // names/emails/phones/DOBs that have no business reaching a public page.
-    const res = await fetch(`${API}/cruises/${cruiseId}/booking-requests/roster-stats`);
-    if(res.ok) roster = await res.json();
+    const [own, shared] = await Promise.all([rosterStatsOf(cruiseId), sharedSailings(cruise)]);
+    const others = (await Promise.all(shared.map(async (c) => ({ c, r: await rosterStatsOf(c.id) })))).filter((x) => x.r && x.r.families > 0);
+    if (own) roster = others.length ? mergeRosters([own, ...others.map((x) => x.r)]) : own;
   } catch(e) {
     // roster stays at the zero-state above
   }
@@ -2153,7 +2198,7 @@ async function renderRoster(cruiseId, cruise){
     return;
   }
   rosterCardFull.hidden = false;
-  const pairingLines = await rosterPairingLines(cruise);
+  // (no extra lines on the card since 2026-12-08, user: neither the back-to-back line, rosterPairingLines, nor the shared-sailing one)
 
   const maxBracket = Math.max(...roster.ageBrackets.map(b => b.count), 1);
   rosterCardFull.innerHTML = `
@@ -2163,7 +2208,6 @@ async function renderRoster(cruiseId, cruise){
           <h3>${isSetSail ? 'Final Roster' : 'Current Roster'}</h3>
           <div class="rf-sub">${isSetSail ? 'Families who sailed with us on this cruise' : isSoldOut ? 'Families sailing with us on this cruise' : 'Families already booked for this sailing'}</div>
         </div>
-        ${pairingLines}
         <div class="rf-stats">
           <div class="rf-stat"><div class="r-num">${roster.families}</div><div class="r-label">Families</div></div>
           <div class="rf-stat"><div class="r-num">${roster.adults}</div><div class="r-label">Adults</div></div>
@@ -2514,7 +2558,8 @@ async function loadDepartures(cruise){
   const todayStr = new Date().toISOString().slice(0, 10);
   const thisPrice = depStartingPrice(cruise);
   const upcoming = others
-    .filter((c) => c.id !== cruise.id && isPublishableCruise(c) && c.departureDate.slice(0, 10) >= todayStr)
+    // only cruises families can still book: not marked sold out, and not every cabin type sold out
+    .filter((c) => c.id !== cruise.id && isPublishableCruise(c) && c.departureDate.slice(0, 10) >= todayStr && !c.soldOut && !allCabinsSoldOut(c))
     .map((c) => ({ ...c, fromPrice: depStartingPrice(c) }))
     .sort((a, b) => new Date(a.departureDate) - new Date(b.departureDate));
 
@@ -2573,6 +2618,18 @@ async function loadDepartures(cruise){
 // team can often still find one): the booking buttons say "Contact for Availability" instead of
 // "Book Now" / "Book Your Spot". They still open the booking form, where "Ask about pricing &
 // availability" is one of the two choices. A cruise marked Sold Out as a whole gets the waitlist instead.
+// "Cabin availability: Open: Interior, Balcony. Contact us for availability: Mini Suite." A cabin type is open when it can
+// be booked for at least one party size; the rest are "contact us". Plain visible text, so chat bots reading the page see it.
+function renderAvailabilityLine(){
+  const el = document.getElementById('cabinAvailabilityLine');
+  if (!el || isSetSail || isSoldOut || !cruiseCabinCategories.length) { if (el) el.hidden = true; return; }
+  const sizes = [2, 3, 4, 5, 6];
+  const open = cruiseCabinCategories.filter((c) => sizes.some((g) => isCabinBookable(c, g))).map((c) => c.name);
+  const ask = cruiseCabinCategories.filter((c) => !open.includes(c.name)).map((c) => c.name);
+  el.innerHTML = '<strong>Cabin availability:</strong> '
+    + [open.length ? 'Open: ' + open.map(escapeHtml).join(', ') + '.' : '', ask.length ? 'Contact us for availability: ' + ask.map(escapeHtml).join(', ') + '.' : ''].filter(Boolean).join(' ');
+  el.hidden = false;
+}
 function allCabinsSoldOut(cruise){
   const rows = cruise.cabinPrices ?? [];
   return rows.some((r) => r.soldOut) && !rows.some((r) => !r.soldOut && r.price != null);

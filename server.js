@@ -31,6 +31,8 @@ const server = http.createServer((req, res) => {
   const filePath = urlPath === '/' ? '/home.html'
     : isCruiseDetailRoute ? '/cruise-detail.html'
     : isJourneyRoute ? '/journey.html'
+    // /coming-soon/<slug>: one template for every Coming Soon trip (it reads the trip from /site-api, not served here)
+    : /^\/coming-soon\/[a-z0-9-]+$/.test(urlPath) ? '/coming-soon-trip.html'
     // addresses without .html: /about → about.html, /land-trips/<trip title> → land-trips/<id>.html
     : resolvePath(urlPath) || urlPath;
   const resolved = path.join(ROOT, filePath);

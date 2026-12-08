@@ -101,6 +101,8 @@
       kind: "cruise", href: `/cruises/${encodeURIComponent(c.slug || c.businessId)}`, title: c.title || c.destination, dates: c.sailDates,
       sortDate: c.departureDate, year: Number(c.departureDate.slice(0, 4)), soldOut: !!c.soldOut,
       price: p != null ? money(p) : null, per: "person",
+      // prices entered but every one marked sold out: "Contact for availability", not "Coming soon" (cruises never say sold out)
+      onRequest: !c.soldOut && p == null && (c.cabinPrices || []).some(r => r.price != null),
       photo: c.heroImageUrl ? pictureUrl(c.heroImageUrl) : null, photoLabel: c.destination || (c.ship && c.ship.name) || "",
       shipLine: [c.cruiseLine && c.cruiseLine.name, c.ship && c.ship.name].filter(Boolean).join(" · "),
     };
@@ -121,7 +123,7 @@
       for (const l of legs) {
         const row = l.cabinPrices.find(p => p.category === cat && p.guests === guests);
         // a back-to-back stays open while one of its cruises shows sold out (cabins come and go), so that cruise's listed prices still count
-        if (!row || row.price == null || (row.soldOut && !l.soldOut)) return null;
+        if (!row || row.price == null) return null;   // sold-out marks don't matter for the whole journey (same as journey.html)
         total += row.price;
       }
       return total / guests;

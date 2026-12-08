@@ -552,6 +552,7 @@ window.TripsPage = (function(){
       sortDate: cruise.departureDate,
       soldOut: !!cruise.soldOut,
       startingPrice: computeStartingPrice(cruise),
+      hasPrices: (cruise.cabinPrices || []).some(r => r.price != null),   // see onRequest in cardHTML
       photoLabel: cruise.destination || cruise.ship.name,
       heroImageUrl: cruise.heroImageUrl || null,
       regions: cruise.region ? [cruise.region] : [],
@@ -599,7 +600,7 @@ window.TripsPage = (function(){
       for (const l of legs) {
         const row = l.cabinPrices.find(p => p.category === cat && p.guests === guests);
         // a back-to-back stays open while one of its cruises shows sold out (cabins come and go), so that cruise's listed prices still count
-        if (!row || row.price == null || (row.soldOut && !l.soldOut)) return null;
+        if (!row || row.price == null) return null;   // sold-out marks don't matter for the whole journey (same as journey.html)
         total += row.price;
       }
       return total / guests;
@@ -630,17 +631,22 @@ window.TripsPage = (function(){
   // "Princess Cruises · Coral Princess" (small line under the name)
   const shipLine = (c) => [c.cruiseLine, c.ship].filter(Boolean).join(" · ");
   function cardHTML(c){
+    // A cruise that isn't sold out but has every cabin type marked sold out (prices entered, no starting price) says
+    // "Contact for Availability" (2026-12-04), not "Coming soon". A cruise marked Sold Out as a whole keeps its Sold Out ribbon.
+    const onRequest = !c.soldOut && c.startingPrice == null && c.hasPrices && !/\/land-trips\//.test(c.href || "");
     const price = c.priceText != null ? c.priceText : (c.startingPrice != null ? `${fmt(c.startingPrice)} <small>/ person</small>` : null);
-    const foot = c.soldOut
+    const foot = onRequest
+      ? `<div><div class="cc-ask-note">Contact for availability</div></div><span class="cc-more">Learn More</span>`
+      : c.soldOut
       ? `<div><div class="cc-soldout-note">No cabins left</div></div><span class="cc-more">See Details</span>`
       : `<div>${price ? `<div class="cc-price-label">Starting from</div><div class="cc-price">${price}</div>` : `<div class="cc-price cc-price-soon">Coming soon</div>`}</div><span class="cc-more">Learn More</span>`;
     const tag = c.soldOut ? "" : (c.tag || (c.largeFamilies ? "Cabins for 5–6" : ""));
     const photo = c.heroImageUrl ? pictureUrl(c.heroImageUrl) : null;
     return `
-    <a class="spotlight-card style-photo trip-card${photo ? " has-photo" : ""}${c.soldOut ? " sold-out" : ""}" href="${c.href}" target="_blank" rel="noopener">
+    <a class="spotlight-card style-photo trip-card${photo ? " has-photo" : ""}${c.soldOut && !onRequest ? " sold-out" : ""}" href="${c.href}" target="_blank" rel="noopener">
       <div class="sp-photo"${photo ? ` style="background-image:url('${photo}')"` : ""}></div>
       ${photo ? "" : `<span class="sp-caption">Photo: ${escapeHtml(c.photoLabel)}</span>`}
-      ${c.soldOut ? '<span class="cc-ribbon">Sold Out</span>' : (tag ? `<span class="cc-tag">${escapeHtml(tag)}</span>` : "")}
+      ${onRequest ? '<span class="cc-tag cc-tag-ask">Contact for Availability</span>' : c.soldOut ? '<span class="cc-ribbon">Sold Out</span>' : (tag ? `<span class="cc-tag">${escapeHtml(tag)}</span>` : "")}
       <div class="sp-overlay">
         <div class="spotlight-dates">${CALENDAR}<span>${escapeHtml(c.dates)}</span></div>
         <div class="spotlight-title">${escapeHtml(c.title)}</div>
@@ -1167,7 +1173,7 @@ window.TripsPage = (function(){
       for (const l of legs) {
         const row = l.cabinPrices.find(p => p.category === cat && p.guests === 2);
         // a back-to-back stays open while one of its cruises shows sold out (cabins come and go), so that cruise's listed prices still count
-        if (!row || row.price == null || (row.soldOut && !l.soldOut)) return null;
+        if (!row || row.price == null) return null;   // sold-out marks don't matter for the whole journey (same as journey.html)
         total += row.price;
       }
       return total;

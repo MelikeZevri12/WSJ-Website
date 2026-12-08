@@ -232,7 +232,7 @@ fieldset.form-row legend{padding:0;}
 .faq-category-label{font-family:'Titillium Web',sans-serif;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--green-dark);margin:28px 0 6px;}
 .faq-category-label:first-child{margin-top:0;}
 .faq-item{border-bottom:1px solid var(--line);}
-.faq-item summary{list-style:none;cursor:pointer;padding:16px 0;font-family:'Titillium Web',sans-serif;font-weight:700;font-size:15px;color:var(--dark);display:flex;justify-content:space-between;align-items:center;gap:16px;}
+.faq-item summary{list-style:none;cursor:pointer;padding:16px 0;font-family:'Titillium Web',sans-serif;font-weight:600;font-size:15px;color:var(--dark);display:flex;justify-content:space-between;align-items:center;gap:16px;}
 .faq-item summary::-webkit-details-marker{display:none;}
 .faq-item summary:after{content:"+";font-size:20px;color:var(--green-dark);font-weight:400;}
 .faq-item[open] summary:after{content:"\2013";}
@@ -266,7 +266,7 @@ fieldset.form-row legend{padding:0;}
 .coming-soon .eyebrow{color:var(--gold);}
 
 /* COMING SOON cards open the "idea stage" interest popup (js/waitlist.js) */
-.cs-postmark-card[data-idea]{cursor:pointer;transition:transform .15s ease;}
+.cs-postmark-card[data-idea]{cursor:pointer;transition:transform .15s ease;display:block;color:inherit;text-decoration:none;}
 .cs-postmark-card[data-idea]:hover{transform:translateY(-3px);}
 .cs-postmark-card[data-idea]:focus-visible{outline:3px solid var(--gold);outline-offset:4px;}
 .cs-credits{margin-top:14px;font-size:11.5px;color:rgba(255,255,255,0.55);}
@@ -286,6 +286,17 @@ fieldset.form-row legend{padding:0;}
 }
 @media (min-width:480px) and (max-width:760px){
   .reason-chips{grid-template-columns:repeat(3,1fr);}
+}
+/* The reason dropdown (js/contact-form.js) only shows on phones; desktop keeps the chips */
+.contact-form .reason-select{display:none;}
+/* Phones (user 2026-12-04): name and email on their own rows, the reason as a dropdown, and a full-width
+   Send button like the Stay Updated cards' buttons */
+@media (max-width:640px){
+  .contact-form .form-row-split{flex-direction:column;gap:16px;}
+  .contact-form .reason-chips{display:none;}
+  .contact-form .reason-select{display:block;width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:4px;background:var(--white);font-family:'Titillium Web',sans-serif;font-size:16px;color:var(--dark);box-sizing:border-box;}
+  .contact-form .reason-select:focus{outline:none;border-color:var(--green-dark);}
+  .contact-form button[type="submit"]{width:100%;text-align:center;}
 }
 /* small phones: slightly smaller text so the labels wrap less
    (.contact-form in front so it beats css/home-sections.css's 15px) */

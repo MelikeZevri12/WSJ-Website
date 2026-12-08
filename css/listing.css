@@ -161,6 +161,8 @@ button{font-family:inherit;}
   }
 
 .cc-soldout-note{font-size:13px;font-weight:700;color:#f0b9a9;text-transform:uppercase;letter-spacing:.05em;}
+/* cruises never show "Sold Out" (2026-12-04): a sold-out cruise card says Contact for Availability instead */
+.cc-ask-note{font-size:13px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.05em;}
 @media (max-width:980px){
   .cruise-grid{grid-template-columns:1fr 1fr;}
 }

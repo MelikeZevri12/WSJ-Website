@@ -276,14 +276,14 @@
   .bf-log .bad{color:#c14a2f;}
   #bfStopBtn[hidden]{display:none;}
   /* TESTIMONIALS tab: same native <dialog> look as the other editors */
-  dialog#testimonialModal{
+  dialog#testimonialModal, dialog#comingSoonModal{
     width:100%;max-width:760px;padding:0;border:none;border-radius:14px;
     box-shadow:0 24px 60px rgba(0,0,0,.35);max-height:calc(100vh - 68px);
     outline:1.5px dashed rgba(21,34,48,0.3);outline-offset:-6px;
   }
-  dialog#testimonialModal::backdrop{background:rgba(36,40,48,.6);}
-  dialog#testimonialModal[open]{display:flex;flex-direction:column;}
-  dialog#testimonialModal form{display:flex;flex-direction:column;min-height:0;}
+  dialog#testimonialModal::backdrop, dialog#comingSoonModal::backdrop{background:rgba(36,40,48,.6);}
+  dialog#testimonialModal[open], dialog#comingSoonModal[open]{display:flex;flex-direction:column;}
+  dialog#testimonialModal form, dialog#comingSoonModal form{display:flex;flex-direction:column;min-height:0;}
   .t-type{display:inline-block;padding:5px 10px;border-radius:20px;border:1px solid;font-family:'Titillium Web',sans-serif;font-weight:800;font-size:11px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;}
   .t-type-cruise{background:var(--blue-tint);border-color:var(--blue-line);color:var(--blue);}
   .t-type-land_trip{background:var(--green-tint);border-color:var(--green-line);color:var(--green-dark);}
@@ -313,7 +313,7 @@
   #comingSoonTableBody tr{cursor:pointer;}
   #comingSoonTableBody tr.cs-off td:not(:last-child){opacity:.55;}
   .cs-admin-count{display:inline-block;min-width:26px;padding:2px 9px;border-radius:999px;background:#eef3e8;color:var(--green-dark,#4d6b37);font-weight:700;font-size:12.5px;text-align:center;}
-  .cs-admin-link{font-size:12.5px;color:var(--muted);word-break:break-all;}
+  .cs-admin-link{font-size:12.5px;color:var(--green-dark,#4d6b37);word-break:break-all;text-decoration:underline;}
   .cs-admin-signups{margin-bottom:22px;padding-bottom:16px;border-bottom:1px solid var(--line);}
   .cs-admin-signups-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;}
   .cs-admin-signups-head h3{margin:0;font-size:16px;}
@@ -948,7 +948,7 @@
     <div class="admin-header">
       <div>
         <h1>Coming Soon Trips</h1>
-        <p>The trip ideas in the "Coming Soon" carousel on the Home, About, Contact and Stay Updated pages. Use the Carousel switch to show or hide a trip (the website changes right away, no deploy needed). Old trips stay here switched off, with their sign-ups. Click a trip to see who signed up, or to change its name or photo.</p>
+        <p>The trip ideas in the "Coming Soon" carousel on the Home, About, Contact and Stay Updated pages. Use the Carousel switch to show or hide a trip (the website changes right away, no deploy needed). Click a trip to see who signed up, to change its name or photo, or to delete it (its sign-ups are kept and move to Trips → Waitlist).</p>
       </div>
       <button type="button" class="btn btn-primary" id="addComingSoonBtn">Add Trip</button>
     </div>
@@ -966,7 +966,7 @@
             <th style="width:92px;">Photo</th>
             <th>Trip</th>
             <th>Sign-ups</th>
-            <th>Share link</th>
+            <th>Page</th>
             <th title="Switch on to show this trip in the Coming Soon carousel">Carousel</th>
           </tr>
         </thead>
@@ -1545,8 +1545,7 @@
           <div class="cs-admin-photo" id="comingSoonPhotoPreview"><span>No photo yet</span></div>
           <div>
             <input type="file" id="comingSoonPhotoInput" accept="image/*">
-            <div class="admin-hint">A landscape photo works best. It's resized automatically (1200px wide). Only use photos we own or that are free to use.</div>
-          </div>
+            <div class="admin-hint">A landscape photo works best. It's resized automatically (1200px wide). Only use photos we own or that are free to use.</div>          </div>
         </div>
       </div>
       <div class="admin-field">
@@ -1554,6 +1553,10 @@
           <input type="checkbox" id="comingSoonShowInput">
           <span>Show in the Coming Soon carousel</span>
         </label>
+      </div>
+
+      <div class="danger-zone">
+        <button type="button" class="btn-text-danger" id="deleteComingSoonBtn" hidden>Delete this trip</button>
       </div>
     </div>
     <div class="admin-modal-foot">
@@ -4222,10 +4225,15 @@ async function loadWaitlist() {
   const body = $('waitlistTableBody');
   body.innerHTML = '<tr><td colspan="6" style="color:var(--muted);">Loading…</td></tr>';
   try {
-    const res = await apiFetch(`${API}/trip-waitlist`);
+    // Coming Soon sign-ups (tripSlug "idea-<slug>") show under their trip in Website -> Coming Soon Trips instead; only
+    // those of a deleted Coming Soon trip are listed here (if the trip list can't be read, all of them are left out)
+    const [res, trips] = await Promise.all([
+      apiFetch(`${API}/trip-waitlist`),
+      apiFetch(`${SITE_API}/coming-soon?all=1`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ]);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    // Coming Soon sign-ups (tripSlug "idea-...") show under their trip in Website -> Coming Soon Trips instead
-    waitlistRows = (await res.json()).filter((r) => !String(r.tripSlug).startsWith('idea-'));
+    const listed = new Set((trips || []).map((t) => `idea-${t.slug}`));
+    waitlistRows = (await res.json()).filter((r) => !String(r.tripSlug).startsWith('idea-') || (trips && !listed.has(r.tripSlug)));
   } catch (err) {
     if (err.message === 'Unauthorized') return;
     body.innerHTML = `<tr><td colspan="6" style="color:#c14a2f;">Couldn't load the waitlist (${escapeHtml(err.message)}).</td></tr>`;
@@ -4613,8 +4621,8 @@ $('deleteTestimonialBtn').addEventListener('click', async () => {
 
 // ---- Coming Soon Trips (since 2026-11-29) ----
 // The trips live on the website server (/site-api/coming-soon); their sign-ups come from the cruise API's trip waitlist
-// (the website's waitlist popup saves them with tripSlug "idea-<slug>"). Trips are never deleted: switch them off.
-let csTrips = [], csSignups = [], csEditing = null, csPhotoData = null;
+// (the website's waitlist popup saves them with tripSlug "idea-<slug>"). Deleting a trip keeps its sign-ups (they move to Trips → Waitlist).
+let csTrips = [], csSignups = [], csEditing = null, csPhotoData = null, csShareData = null;
 const csSignupsOf = (t) => csSignups.filter((r) => r.tripSlug === `idea-${t.slug}`);
 const csLink = (t) => `${location.origin}/coming-soon/${t.slug}`;
 async function loadComingSoon() {
@@ -4636,11 +4644,10 @@ async function loadComingSoon() {
 function renderComingSoon() {
   const shownOnly = $('comingSoonShownOnly').checked;
   const rows = csTrips.filter((t) => !shownOnly || t.show);
-  // sign-ups for an idea that isn't in the list (shouldn't happen): counted so nobody is lost
+  // sign-ups of deleted trips aren't counted here: they're listed in Trips → Waitlist
   const known = new Set(csTrips.map((t) => `idea-${t.slug}`));
-  const orphans = csSignups.filter((r) => !known.has(r.tripSlug)).length;
-  $('comingSoonCount').textContent = `${csTrips.filter((t) => t.show).length} of ${csTrips.length} in the carousel · ${csSignups.length} sign-ups in all`
-    + (orphans ? ` (${orphans} for a trip not in this list: see Trips → Waitlist)` : '');
+  const listedSignups = csSignups.filter((r) => known.has(r.tripSlug)).length;
+  $('comingSoonCount').textContent = `${csTrips.filter((t) => t.show).length} of ${csTrips.length} in the carousel · ${listedSignups} sign-up${listedSignups === 1 ? '' : 's'}`;
   $('comingSoonTableBody').innerHTML = rows.length ? rows.map((t) => {
     const n = csSignupsOf(t).length;
     return `
@@ -4648,7 +4655,7 @@ function renderComingSoon() {
       <td>${t.photo ? `<img class="cs-admin-thumb" src="${escapeHtml(t.photo)}" alt="" loading="lazy">` : '<div class="cs-admin-nothumb">No photo</div>'}</td>
       <td><strong>${escapeHtml(t.name)}</strong></td>
       <td><span class="cs-admin-count">${n}</span></td>
-      <td><span class="cs-admin-link">${escapeHtml(csLink(t).replace(/^https?:\/\//, ''))}</span></td>
+      <td><a class="cs-admin-link" href="${escapeHtml(csLink(t))}" target="_blank" rel="noopener">${escapeHtml(csLink(t).replace(/^https?:\/\//, ''))}</a></td>
       <td><button type="button" class="t-car${t.show ? ' on' : ''}" data-cs-show="${escapeHtml(t.id)}" aria-pressed="${t.show ? 'true' : 'false'}" title="${t.show ? 'Shown in the carousel (click to take it out)' : 'Click to show it in the carousel'}">${t.show ? 'In carousel' : 'Off'}</button></td>
     </tr>`;
   }).join('') : '<tr><td colspan="5" style="color:var(--muted);">No trips match.</td></tr>';
@@ -4672,6 +4679,7 @@ $('comingSoonTableBody').addEventListener('click', async (e) => {
     renderComingSoon();
     return;
   }
+  if (e.target.closest('a')) return;   // the page link opens the page, not the edit window
   const tr = e.target.closest('tr[data-cs-id]'); if (!tr) return;
   const t = csTrips.find((r) => r.id === tr.dataset.csId);
   if (t) openComingSoonModal(t);
@@ -4698,15 +4706,17 @@ function renderComingSoonSignups(t) {
     </tr>`).join('') : '<tr><td colspan="4" style="color:var(--muted);">No one has signed up for this trip yet.</td></tr>';
 }
 function openComingSoonModal(t) {
-  csEditing = t || null; csPhotoData = null;
+  csEditing = t || null; csPhotoData = null; csShareData = null;
   $('comingSoonModalTitle').textContent = t ? t.name : 'Add Coming Soon Trip';
   $('comingSoonNameInput').value = t ? t.name : '';
   $('comingSoonShowInput').checked = t ? !!t.show : true;
   $('comingSoonPhotoInput').value = '';
   setComingSoonPreview(t && t.photo);
-  $('comingSoonLinkHint').textContent = t ? `Share link: ${csLink(t)} (it stays the same if you rename the trip)` : 'The share link is made from this name when you save.';
+  $('comingSoonLinkHint').textContent = t ? `Page: ${csLink(t)} (share this link; it stays the same if you rename the trip)` : 'The trip gets its own page, worldschoolingjourneys.com/coming-soon/..., made from this name when you save.';
   $('comingSoonSignupsBox').hidden = !t;
   if (t) renderComingSoonSignups(t);
+  $('deleteComingSoonBtn').hidden = !t;
+  $('deleteComingSoonBtn').disabled = false;
   $('saveComingSoonBtn').disabled = false;
   showComingSoonError(null);
   $('comingSoonModal').showModal();
@@ -4715,10 +4725,11 @@ function openComingSoonModal(t) {
 $('addComingSoonBtn').addEventListener('click', () => openComingSoonModal(null));
 $('comingSoonModalCloseBtn').addEventListener('click', () => $('comingSoonModal').close());
 
-// a picked photo is shrunk in the browser to at most 1200px wide, as WebP (JPEG where WebP isn't supported)
+// a picked photo is shrunk in the browser to at most 1200px wide, as WebP (JPEG where WebP isn't supported), plus a
+// 1200x630 JPG copy for link previews (WhatsApp doesn't show WebP)
 $('comingSoonPhotoInput').addEventListener('change', async () => {
   const file = $('comingSoonPhotoInput').files[0];
-  csPhotoData = null;
+  csPhotoData = null; csShareData = null;
   if (!file) return;
   showComingSoonError(null);
   try {
@@ -4727,6 +4738,11 @@ $('comingSoonPhotoInput').addEventListener('change', async () => {
     const c = document.createElement('canvas');
     c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    // + the link-preview picture (WhatsApp / Facebook): 1200x630 JPG, the middle of the photo
+    const sc = document.createElement('canvas'); sc.width = 1200; sc.height = 630;
+    const cover = Math.max(1200 / img.naturalWidth, 630 / img.naturalHeight), sw = 1200 / cover, sh = 630 / cover;
+    sc.getContext('2d').drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, 0, 0, 1200, 630);
+    csShareData = sc.toDataURL('image/jpeg', 0.84);
     URL.revokeObjectURL(img.src);
     let data = c.toDataURL('image/webp', 0.82);
     if (!data.startsWith('data:image/webp')) data = c.toDataURL('image/jpeg', 0.85);
@@ -4742,7 +4758,7 @@ $('saveComingSoonBtn').addEventListener('click', async () => {
   const name = $('comingSoonNameInput').value.trim();
   if (name.length < 2) return showComingSoonError('Please give the trip a name.');
   const data = { name, show: $('comingSoonShowInput').checked };
-  if (csPhotoData) data.photoData = csPhotoData;
+  if (csPhotoData) { data.photoData = csPhotoData; data.shareData = csShareData; }
   showComingSoonError(null);
   $('saveComingSoonBtn').disabled = true;
   try {
@@ -4752,6 +4768,26 @@ $('saveComingSoonBtn').addEventListener('click', async () => {
   } catch (err) {
     if (err.message !== 'Unauthorized') showComingSoonError(err.message === 'Failed to fetch' ? 'Could not reach the website server.' : err.message);
     $('saveComingSoonBtn').disabled = false;
+  }
+});
+
+// Deleting removes the trip from the list, the carousel and its share link. Its sign-ups are NOT deleted (they're
+// in the cruise system): they then show in Trips → Waitlist, which leaves out only the sign-ups of trips still listed here.
+$('deleteComingSoonBtn').addEventListener('click', async () => {
+  if (!csEditing) return;
+  const n = csSignupsOf(csEditing).length;
+  const tip = csEditing.show ? '\n\nTip: to only hide it from the website, use the Carousel switch instead.' : '';
+  if (!confirm(`Delete "${csEditing.name}" permanently? It disappears from this list, the website and its share link stops working.`
+    + (n ? `\n\nIts ${n} sign-up${n === 1 ? '' : 's'} will NOT be deleted: you'll find ${n === 1 ? 'it' : 'them'} in Trips → Waitlist.` : '') + tip)) return;
+  $('deleteComingSoonBtn').disabled = true;
+  try {
+    const res = await apiFetch(`${SITE_API}/coming-soon/${encodeURIComponent(csEditing.id)}`, { method: 'DELETE' });
+    if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.message || `HTTP ${res.status}`); }
+    $('comingSoonModal').close();
+    await loadComingSoon();
+  } catch (err) {
+    if (err.message !== 'Unauthorized') showComingSoonError(err.message === 'Failed to fetch' ? 'Could not reach the website server.' : `Couldn't delete it (${err.message}).`);
+    $('deleteComingSoonBtn').disabled = false;
   }
 });
 

@@ -244,5 +244,30 @@
 <!-- include footer -->
 
 <script src="/js/nav.js?v=20261013"></script>
+<script>
+// Topics bar (sticky on phones and tablets, the side list on desktop): the topic being read is underlined
+// (.active) and, in the sideways bar, scrolled into view.
+(function () {
+  const links = [...document.querySelectorAll('.faq-toc a[href^="#"]')];
+  const groups = links.map((a) => document.getElementById(a.getAttribute('href').slice(1))).filter(Boolean);
+  if (!groups.length) return;
+  const bar = document.querySelector('.faq-toc');
+  let current = null;
+  function update() {
+    const line = bar.getBoundingClientRect().bottom + 20;
+    let g = groups[0];
+    for (const x of groups) if (x.getBoundingClientRect().top <= line) g = x;
+    if (g === current) return;
+    current = g;
+    links.forEach((a) => a.classList.toggle('active', a.getAttribute('href') === '#' + g.id));
+    const a = links.find((l) => l.classList.contains('active'));
+    if (a && bar.scrollWidth > bar.clientWidth) bar.scrollTo({ left: a.offsetLeft - 14, behavior: 'smooth' });
+  }
+  let raf = 0;
+  window.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(update); }, { passive: true });
+  window.addEventListener('resize', update);
+  update();
+})();
+</script>
 </body>
 </html>

@@ -33,7 +33,7 @@ The trip ideas in the website's "Coming Soon" carousel (Home / About / Contact /
 managed in admin → Website → **Coming Soon Trips**: name, photo, Carousel switch, add new ones; click a trip for its sign-ups.
 Code: `coming-soon.js`. Data: `data/coming-soon.json` (first start: `seed/coming-soon.json` = the 5 trips the user asked for on
 2026-11-29 + Cherry Blossoms Japan switched on, the 4 older ideas switched off). Uploaded photos: `data/coming-soon-photos/`
-(the admin shrinks them to 1200px WebP first), served at `/site-api/coming-soon/photo/<file>`. Trips are never deleted, only switched off.
+(the admin shrinks them to 1200px WebP first), served at `/site-api/coming-soon/photo/<file>`. Deleting a trip (admin, `DELETE /site-api/coming-soon/<id>`) only marks it `deletedAt` in the file: it disappears everywhere, its slug is never given to a new trip, its sign-ups (cruise API) stay and show in Trips → Waitlist. Undo: remove `deletedAt` from that trip in `data/coming-soon.json` and restart.
 A trip: `{ id, slug, name, photo, photoPosition, show, sortOrder, createdAt, updatedAt }`. `slug` is made from the name when the trip is
 added and never changes (renaming keeps it): it's the trip's ID for its sign-ups and its share link.
 
