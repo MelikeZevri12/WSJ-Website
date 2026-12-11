@@ -474,10 +474,11 @@ const TRIP = {
 // Each year has its own sessions. status: 'open' | 'few' | 'soldout' | 'past'
 // roster: sample numbers (shown once ROSTER_MIN_FAMILIES have booked)
 const SEASONS = {
-  2026: { deposit: 500, sessions: [ {n:1, start:'2026-12-04', end:'2026-12-18', status:'few', roster:{families:9, adults:16, kids:14, kidAges:[4,6,6,6,6,7,8,8,8,9,9,10,11,13]}} ]},
+  2026: { deposit: 500, sessions: [ {n:1, start:'2026-12-04', end:'2026-12-18', status:'soldout', roster:{families:9, adults:16, kids:14, kidAges:[4,6,6,6,6,7,8,8,8,9,9,10,11,13]}} ]},
   // 2027 has its own prices and tax (from the live 2027 page); years without these use TRIP.pricing
   2027: { deposit: 500, touristTax: 5.1, halfBoard: {adult:52, kid:27},
-          rooms: {2:['Studio apartment',3010], 3:['1-bedroom apartment',3920], 4:['1-bedroom apartment',4270], 5:['2-bedroom suite',6160], 6:['2-bedroom suite',6510]},
+          // 2027 prices +€100 per person (2026-12-11): 3010/3920/4270/6160/6510 before
+          rooms: {2:['Studio apartment',3110], 3:['1-bedroom apartment',4220], 4:['1-bedroom apartment',4670], 5:['2-bedroom suite',6660], 6:['2-bedroom suite',7110]},
           sessions: [ {n:1, start:'2027-12-05', end:'2027-12-19', status:'open', roster:{families:3, adults:6, kids:7, kidAges:[3,4,5,6,8,8,11]}} ]},
 };
 const PRICE_YEAR = {2026: 1.0, 2027: 1.0};   // same base prices both years for now
@@ -621,7 +622,10 @@ const depositFor = y => SEASONS[y].deposit || TRIP.policy.deposit;
 // ---------- selection: a year + a run of back-to-back sessions ----------
 const YEARS = Object.keys(SEASONS).map(Number).sort();
 const yearPast = y => SEASONS[y].sessions.every(s => s.status === 'past');
-const firstOpenYear = YEARS.find(y => !yearPast(y)) || YEARS[YEARS.length - 1];
+// the page opens on the first year that can still be booked (a sold-out year that's still running, like Winter 2026 in
+// December 2026, isn't the default any more); if none can, the first year that isn't over
+const firstOpenYear = YEARS.find(y => SEASONS[y].sessions.some(s => s.status === 'open' || s.status === 'few'))
+  || YEARS.find(y => !yearPast(y)) || YEARS[YEARS.length - 1];
 let sel = {year: firstOpenYear, from: 1, to: 1};
 let fam = {adults: 2, kids: 0, halfBoard: false, ski: false};
 const sessionsOf = s => SEASONS[s.year].sessions.filter(x => x.n >= s.from && x.n <= s.to);
@@ -838,7 +842,7 @@ function renderPolicy(){
     '<p>Every Avenue Travel, LLC is registered with the State of Florida as a Seller of Travel. Registration No. ST45213. IATA No. 10620400.</p>';
 }
 
-const NAV = [['overview','Overview'],['community','Community'],['itinerary','What You’ll Do'],['highlightsSec','Highlights'],['skiing','Skiing'],['cost','Cost'],['included','What’s Included'],['stays','Stays'],['food','Food'],['allYear','Other Seasons'],['faq','FAQ']];
+const NAV = [['overview','Overview'],['community','Community'],['itinerary','What You’ll Do'],['highlightsSec','Highlights'],['skiing','Skiing'],['cost','Cost'],['included','What’s Included'],['stays','Stay'],['food','Food'],['allYear','Other Seasons'],['faq','FAQ']];
 function hideEmptySections(){
   const empty = { highlightsSec: !TRIP.overview.highlights.length,
     itinerary: document.getElementById('itinerary').dataset.empty === '1', skiing: document.getElementById('skiing').dataset.empty === '1',

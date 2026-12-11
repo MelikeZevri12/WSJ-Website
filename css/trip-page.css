@@ -291,6 +291,8 @@ section.dark-section .proof-label{color:var(--star);}
 .price-summary .total .t-label{color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
 .price-summary .total .t-value{font-family:'Libre Baskerville',serif;font-weight:700;color:var(--dark)}
 .price-summary .total .t-sub{color:var(--muted)}
+/* "Price includes all scheduled activities." under the total (Austria Fall + Summer, 2026-12-11) */
+.price-summary .total .t-incl{font-size:14px;font-weight:600;color:var(--green-dark);margin-top:6px;}
 .price-meta{display:flex;gap:26px;flex-wrap:wrap;color:var(--muted)}
 .price-meta strong{color:var(--dark);}
 .contact-quote{
