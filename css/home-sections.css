@@ -9,7 +9,7 @@
   background-image:
   linear-gradient(transparent, transparent),
   url('/images/site/hero-group-photo-656b03e1fc.jpg');
-  background-position:center 60%;
+  background-position:center center;   /* centered (user 2026-12-11): a shorter hero crops a little at the top and the bottom, not one side */
   background-size:cover;
   background-repeat:no-repeat;
   background-blend-mode:normal, normal;
@@ -139,6 +139,6 @@ a.press-logo:hover{opacity:1;background:var(--white);}
 @media (min-width:1000px){
   /* HERO PHOTO - on wider screens, enlarge slightly and anchor left so the
      group sits further right, centered in the clear (un-darkened) side */
-  .hero{background-size:118% auto;background-position:0% 80%;min-height:clamp(470px, 36vw, 720px);display:flex;flex-direction:column;justify-content:center;}
+  .hero{background-size:118% auto;background-position:0% 50%;min-height:clamp(470px, 36vw, 720px);display:flex;flex-direction:column;justify-content:center;}
   .hero > .wrap{width:100%;}
 }

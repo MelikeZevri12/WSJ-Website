@@ -8,7 +8,7 @@
   outline-offset:-6px;
   }
 /* HERO */
-.hero{position:relative;background-position:center 30%;background-size:cover;background-repeat:no-repeat;color:var(--white);padding:56px 0 40px}
+.hero{position:relative;background-position:center center;background-size:cover;background-repeat:no-repeat;color:var(--white);padding:56px 0 40px}
 .fact{padding:0 18px;border-left:1px solid var(--line-on-dark);}
 .fact .value{font-weight:700;margin-top:3px;color:var(--white)}
 .subnav-inner{display:flex;gap:4px;overflow-x:auto;padding:0;}
