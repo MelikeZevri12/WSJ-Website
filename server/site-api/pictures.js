@@ -9,7 +9,7 @@ const fsp = require('fs/promises');
 const path = require('path');
 const crypto = require('crypto');
 
-const FOLDERS = ['cruises', 'journeys', 'ports', 'cabins', 'hosts', 'land-trips'];   // land-trips: the page picture editor (picture-swaps.js)
+const FOLDERS = ['cruises', 'journeys', 'ports', 'cabins', 'hosts', 'land-trips', 'testimonials'];   // land-trips: the page picture editor (picture-swaps.js); testimonials: a photo per testimonial
 const MAX_BYTES = 3 * 1024 * 1024;   // after the admin's resizing a photo is usually 100-500 KB
 const TYPES = { webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png' };
 

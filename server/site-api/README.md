@@ -30,7 +30,7 @@ A testimonial: `{ id, name, fullText, shortVersion, category, featured, carousel
 ## Pictures uploaded in the admin (since 2026-12-08)
 
 Cruise + journey headers, host photos, port photos and cabin photos uploaded in the website admin are kept HERE now, not in the
-cruise API: `POST /site-api/pictures` `{ folder: cruises|journeys|ports|cabins|hosts, data: <data: URL>, name? }` (staff login; the
+cruise API: `POST /site-api/pictures` `{ folder: cruises|journeys|ports|cabins|hosts|land-trips|testimonials, data: <data: URL>, name? }` (staff login; the
 admin shrinks each photo to max 1600px wide WebP first) saves `data/pictures/<folder>/<name>-<8 hex>.<ext>` and answers `{ url }`;
 `GET /site-api/pictures/<folder>/<file>` serves it (cached for a year: every upload gets a new name). Code: `pictures.js`.
 The older pictures were copied into the website itself (`frontend/images/library/`). See backend/CLAUDE.md "Moving pictures off the API".

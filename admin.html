@@ -741,6 +741,7 @@
   .tcard:hover{border-color:var(--green);}
   .tcard.feat{border-color:var(--gold-line);box-shadow:inset 0 3px 0 var(--gold);}
   .tcard header{display:flex;align-items:center;gap:8px;} .tcard header .t-type{margin-left:auto;}
+  .tcard .t-face{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none;}
   .tcard .t-star{all:unset;cursor:pointer;font-size:21px;line-height:1;color:#c9bfa6;} .tcard .t-star.on,.tcard .t-star:hover{color:var(--gold);}
   .tcard .short{margin:0;font-family:'Libre Baskerville',serif;font-style:italic;font-size:15px;line-height:1.5;}
   .tcard .short.none{font-family:inherit;font-style:normal;font-size:13.5px;color:var(--muted);}
@@ -1752,6 +1753,18 @@
       <div class="admin-field">
         <label for="testimonialNameInput">Name</label>
         <input id="testimonialNameInput" type="text" maxlength="120" placeholder="e.g. Kylie">
+      </div>
+      <!-- Photo (since 2026-12-12): saved with the testimonial, not shown on the website yet -->
+      <div class="admin-field">
+        <label>Photo</label>
+        <div class="cs-admin-photo-row">
+          <div class="cs-admin-photo t-photo-prev" id="testimonialPhotoPreview"><span>No photo</span></div>
+          <div>
+            <input type="file" id="testimonialPhotoInput" accept="image/*">
+            <div class="admin-hint" id="testimonialPhotoStatus">Optional: a photo of the family. It's uploaded right away and resized automatically; it's kept when you click Save. Not shown on the website yet.</div>
+            <button type="button" class="btn-text-danger" id="testimonialPhotoRemove" hidden>Remove photo</button>
+          </div>
+        </div>
       </div>
       <div class="admin-field">
         <label>Type</label>
@@ -5016,7 +5029,7 @@ function renderTestimonials() {
   const sorted = [...rows].sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
   $('testimonialTableBody').innerHTML = testimonialRows.length ? (sorted.length ? sorted.map((r) => `
     <article class="admin-card tcard${r.featured ? ' feat' : ''}" data-testimonial-id="${escapeHtml(r.id)}">
-      <header><button type="button" class="t-star${r.featured ? ' on' : ''}" data-star-id="${escapeHtml(r.id)}" title="${r.featured ? 'Featured (click to unmark)' : 'Mark as Featured'}" aria-label="${r.featured ? 'Featured, click to unmark' : 'Mark as Featured'}" aria-pressed="${r.featured ? 'true' : 'false'}">${r.featured ? '&#9733;' : '&#9734;'}</button><b>${escapeHtml(r.name)}</b>${testimonialTypePill(r.category)}</header>
+      <header><button type="button" class="t-star${r.featured ? ' on' : ''}" data-star-id="${escapeHtml(r.id)}" title="${r.featured ? 'Featured (click to unmark)' : 'Mark as Featured'}" aria-label="${r.featured ? 'Featured, click to unmark' : 'Mark as Featured'}" aria-pressed="${r.featured ? 'true' : 'false'}">${r.featured ? '&#9733;' : '&#9734;'}</button>${r.photo ? `<img class="t-face" src="${escapeHtml(r.photo)}" alt="" loading="lazy">` : ''}<b>${escapeHtml(r.name)}</b>${testimonialTypePill(r.category)}</header>
       ${r.shortVersion ? `<p class="short">“${escapeHtml(r.shortVersion)}”</p>` : '<p class="short none">No short version yet</p>'}
       ${r.fullText ? `<p class="full">${escapeHtml(r.fullText)}</p>` : ''}
       <footer><button type="button" class="swb${r.carousel ? ' on' : ''}" role="switch" data-carousel-id="${escapeHtml(r.id)}" aria-checked="${r.carousel ? 'true' : 'false'}" title="${r.carousel ? 'Shown in the carousel (click to take it out)' : 'Click to show it in the carousel'}"><i></i><span>Carousel</span></button><span class="linkbtn">Edit</span></footer>
@@ -5040,6 +5053,8 @@ function openTestimonialModal(row) {
   document.querySelectorAll('input[name="testimonialType"]').forEach((r) => { r.checked = !!row && r.value === row.category; });
   $('testimonialFeaturedInput').checked = !!(row && row.featured);
   $('testimonialCarouselInput').checked = !!(row && row.carousel);
+  setTestimonialPhoto(row ? row.photo || '' : '');
+  $('testimonialPhotoInput').value = '';
   $('deleteTestimonialBtn').hidden = !row;
   $('deleteTestimonialBtn').disabled = false;
   $('saveTestimonialBtn').disabled = false;
@@ -5048,6 +5063,29 @@ function openTestimonialModal(row) {
   $('testimonialNameInput').focus();
 }
 $('addTestimonialBtn').addEventListener('click', () => openTestimonialModal(null));
+// Testimonial photo (since 2026-12-12): uploaded at once to the website server (folder testimonials), saved with Save.
+let testimonialPhoto = '';
+function setTestimonialPhoto(url) {
+  testimonialPhoto = url || '';
+  $('testimonialPhotoPreview').innerHTML = testimonialPhoto ? '<img src="' + escapeHtml(testimonialPhoto) + '" alt="">' : '<span>No photo</span>';
+  $('testimonialPhotoRemove').hidden = !testimonialPhoto;
+}
+$('testimonialPhotoInput').addEventListener('change', async () => {
+  const file = $('testimonialPhotoInput').files[0]; if (!file) return;
+  const status = $('testimonialPhotoStatus'), saveBtn = $('saveTestimonialBtn');
+  status.textContent = 'Uploading...'; status.className = 'admin-hint'; saveBtn.disabled = true;
+  try {
+    const res = await uploadPicture(file, 'testimonials');
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.message || 'HTTP ' + res.status);
+    setTestimonialPhoto(body.url);
+    status.textContent = 'Uploaded. Click Save & Close to keep it.';
+  } catch (err) {
+    if (err.message !== 'Unauthorized') { status.textContent = "Couldn't upload it (" + err.message + ').'; status.className = 'admin-hint error'; }
+  }
+  saveBtn.disabled = false; $('testimonialPhotoInput').value = '';
+});
+$('testimonialPhotoRemove').addEventListener('click', () => { setTestimonialPhoto(''); $('testimonialPhotoStatus').textContent = 'Photo removed. Click Save & Close to keep it that way.'; });
 $('testimonialTableBody').addEventListener('click', async (e) => {
   const star = e.target.closest('button[data-star-id], button[data-carousel-id]');
   if (star) {
@@ -5081,6 +5119,7 @@ $('saveTestimonialBtn').addEventListener('click', async () => {
     category: document.querySelector('input[name="testimonialType"]:checked')?.value || '',
     featured: $('testimonialFeaturedInput').checked,
     carousel: $('testimonialCarouselInput').checked,
+    photo: testimonialPhoto,
   };
   if (!data.name) return showTestimonialError('Please add a name.');
   if (!data.category) return showTestimonialError('Please pick a type: Cruise, Land Trip, Port Excursion or Austria Retreat.');

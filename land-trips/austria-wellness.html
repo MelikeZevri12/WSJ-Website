@@ -610,9 +610,22 @@
 <section class="tint" id="stays" data-q="stays">
   <div class="wrap">
     <div class="section-head"><div class="eyebrow">Where You'll Stay</div><h2 id="staysHeading"></h2><p id="staysIntro"></p></div>
-    <div class="valley-card" id="valleyCard"></div>
-    <div class="room-grid" id="roomGrid"></div>
-    <div class="amen-wrap"><h4>Free for our group at the resort</h4><ul class="amen-list" id="amenList"></ul></div>
+    <!-- THE HOTEL + THE AREA (since 2026-12-12, from the old site's resort and valley sections; Elena: a separate hotel part and a
+         separate area part, spelled out). Drawn from TRIP.stay.hotel / TRIP.stay.area. Spots showing "Photo coming soon" are changed
+         with admin → Land Trips → Edit Page. Never name the town or the hotel here. -->
+    <div class="stay-part" id="stayHotel">
+      <div class="stay-sub"><div class="eyebrow">The Hotel</div><h3 id="hotelTitle"></h3></div>
+      <div class="valley-card" id="hotelCard"></div>
+      <div class="hl-grid stay-grid" id="hotelGrid"></div>
+      <h4 class="stay-rooms-h">Rooms</h4>
+      <div class="room-grid" id="roomGrid"></div>
+      <div class="amen-wrap"><h4>Free for our group at the resort</h4><ul class="amen-list" id="amenList"></ul></div>
+    </div>
+    <div class="stay-part" id="stayArea">
+      <div class="stay-sub"><div class="eyebrow">The Area</div><h3 id="areaTitle"></h3></div>
+      <div class="valley-card" id="valleyCard"></div>
+      <div class="hl-grid stay-grid" id="areaGrid"></div>
+    </div>
   </div>
 </section>
 
@@ -721,6 +734,36 @@ const TRIP = {
       text: ['People have been coming to this valley for centuries because they believed it heals. Paracelsus wrote about its springs in the 1500s, and it later became one of Europe’s famous “kur” destinations, where people stayed for weeks to rest their bodies and nervous systems.',
              'Today the Healing Gallery, deep inside the Radhausberg mountain, is why many families come. Around it: warm mineral-rich thermal water, alpine air and huge mountains all around.'],
       small: 'Healing Gallery therapy is always optional, and arranged directly with their medical team.',
+    },
+    // The Hotel / The Area parts of Where You'll Stay (2026-12-12). photo = a PHOTOS label. No town or hotel names.
+    hotel: {
+      title: 'Your family resort',
+      cardTitle: 'Everything under one roof',
+      photo: 'Hotel: the resort',
+      text: ['Our home base is a large family resort in the heart of a quaint spa town, about an hour and a half south of Salzburg by train. It’s made for long family stays: apartments with kitchenettes, a thermal spa, pools, a kids club, a restaurant and a bar, all under one roof.',
+             'The resort also sets aside spaces just for our group: a private dining room away from the main restaurant, a conference room for coworking, homeschooling and board game nights, and extra kids club hours. Between outings there’s always somewhere to be together, and somewhere quiet to rest.'],
+      cards: [
+      {t:'Thermal spa & saunas', d:'Finnish sauna, bio sauna and steam bath, showers with essential oils, foot baths and a quiet relaxation room next to the sunbathing lawn. Free for our group every day.', photo:'Hotel: thermal spa'},
+      {t:'Pools & whirlpool', d:'A heated indoor pool, a kids’ pool with a slide and a large whirlpool. Bathrobes, slippers and towels are lent to you on arrival.', photo:'Hotel: pools'},
+      {t:'Our group room', d:'A conference room just for our group: a coworking space for parents who work remotely, and a place for homeschool time, board games, group meetings and hanging out.', photo:'Hotel: group room'},
+      {t:'Private dining room', d:'Breakfast and dinner (with Half-Board) are served in our own dining room, away from the main guest restaurant, so families can linger and kids can be kids.', photo:'Hotel: dining room'},
+      {t:'Kids club', d:'A supervised kids club for ages 3 and up with a fun program every day, plus extra hours opened just for our group.', photo:'Hotel: kids club'},
+      {t:'Game room & bowling', d:'A youth club room with billiards, table tennis, air hockey, darts and table football, and a bowling alley you can book.', photo:'Hotel: game room'},
+      {t:'Restaurant & bar', d:'A full restaurant and bar for a light lunch at the resort, a drink or an evening together, with regular live music.', photo:'Hotel: restaurant & bar'},
+      {t:'Fitness center', d:'A gym with strength and cardio equipment, for a workout before the day’s outing or a quiet hour for yourself.', photo:'Hotel: fitness'},
+      {t:'Playground & sun terrace', d:'A playground, a sunbathing lawn and a sun terrace with mountain views. You can also hire mountain bikes and walking poles at the resort.', photo:'Hotel: outdoors'},
+      ],
+    },
+    area: {
+      title: 'A mountain valley known for healing',
+      cards: [
+      {t:'A waterfall in the middle of town', d:'The town is built around a legendary waterfall that crashes down right through its center, with bridges and paths all around it.', photo:'Area: waterfall'},
+      {t:'Thermal baths', d:'Warm, mineral-rich thermal water rises from deep under the mountains. Besides the resort’s own spa, the valley has large thermal baths with outdoor pools and mountain views.', photo:'Area: thermal baths'},
+      {t:'Mountains on the doorstep', d:'Lifts, hiking trails, alpine huts and mountain playgrounds start right in the valley, and trains and buses take you on to lakes, gorges and castles across Salzburgerland.', photo:'Area: mountains'},
+      {t:'Mountain town life', d:'Grand old spa hotels, cafés, little shops and walks along the hillside. Your guest card brings discounts and perks all around the valley.', photo:'Area: town'},
+      {t:'Fresh alpine air', d:'Gentle walks along the valley, meadows full of flowers in spring and mountain air that families often say helps them sleep better.', photo:'Area: walks'},
+      {t:'Salzburg & getting here', d:'Fly into Salzburg (the closest airport) or Munich. The train takes about 1.5 hours from Salzburg and about 3.5 hours from Munich, and your travel card covers trains and buses across Salzburgerland.', photo:'Area: getting here'},
+      ],
     },
     heading: 'Your home in the Alps',
     intro: 'One family-friendly resort in a remote mountain town is home base for all three weeks. Every apartment has a kitchenette, and the resort comes with its own thermal spa, pools, Kids Club and a private dining room for our group.',
@@ -835,6 +878,24 @@ const PHOTOS = {
   'Arriving at the resort': ['mountain-town-street.webp', 'A street in our mountain town'],
   'Alpine meadow walk': ['high-alpine-valley-hike.webp', 'A walk through alpine meadows'],
   'Mountain valley': ['mountain-town.webp', 'Our mountain town'],
+  // Where You'll Stay: The Hotel / The Area (2026-12-12); photo-coming-soon.jpg = no photo yet (Edit Page)
+  'Hotel: the resort': ['resort-balcony.webp', 'A balcony at the resort with mountain views'],
+  'Hotel: thermal spa': ['resort-spa.webp', 'The thermal spa at the resort'],
+  'Hotel: pools': ['resort-whirlpool.webp', 'The indoor pool and whirlpool at the resort'],
+  'Hotel: group room': ['photo-coming-soon.jpg', 'Our group room at the resort'],
+  'Hotel: dining room': ['restaurant.webp', 'The restaurant at the resort'],
+  'Hotel: kids club': ['photo-coming-soon.jpg', 'The kids club at the resort'],
+  'Hotel: game room': ['photo-coming-soon.jpg', 'The game room at the resort'],
+  'Hotel: restaurant & bar': ['restaurant-bar.webp', 'The bar at the resort'],
+  'Hotel: fitness': ['photo-coming-soon.jpg', 'The fitness center at the resort'],
+  'Hotel: outdoors': ['photo-coming-soon.jpg', 'The playground and sun terrace at the resort'],
+  'Area: waterfall': ['waterfall-in-town.webp', 'The waterfall in the middle of town'],
+  'Area: thermal baths': ['steaming-thermal-pool.webp', 'A steaming outdoor thermal pool'],
+  'Area: healing caves': ['healing-cave.webp', 'Resting in a warm healing cave'],
+  'Area: mountains': ['hike-with-mountain-views.webp', 'Families hiking with mountain views'],
+  'Area: town': ['mountain-town.webp', 'Our mountain town'],
+  'Area: walks': ['families-on-the-trail.webp', 'Families on a gentle walk'],
+  'Area: getting here': ['photo-coming-soon.jpg', 'Salzburg'],
   'Studio apartment': ['room-studio.webp', 'A studio apartment at the resort'],
   '1-bedroom apartment': ['room-1-bedroom.webp', 'The bedroom of a 1-bedroom apartment'],
   '2-bedroom, 2-bath suite': ['room-2-bedroom-suite.webp', 'The kitchen and dining area of a 2-bedroom suite'],
@@ -962,6 +1023,20 @@ function renderStatic(){
   const V = ST && ST.valley;
   document.getElementById('valleyCard').innerHTML = V ? `<div class="photo-slot">${photoHTML('Mountain valley')}</div><div class="vc-body"><h4>${V.title}</h4>${V.text.map(t => `<p>${t}</p>`).join('')}${V.small ? `<p class="vc-small">${V.small}</p>` : ''}</div>` : '';
   document.getElementById('stays').dataset.empty = ST ? '' : '1';
+  // the Hotel and Area parts (2026-12-12): an intro card, then one card per feature
+  const HO = ST && ST.hotel, AR = ST && ST.area;
+  const stayCards = (list) => list.map(c => `<div class="hl-card"><div class="photo-slot">${photoHTML(c.photo)}</div><h4>${c.t}</h4><p>${c.d}</p></div>`).join('');
+  document.getElementById('stayHotel').hidden = !HO;
+  document.getElementById('stayArea').hidden = !AR;
+  if(HO){
+    document.getElementById('hotelTitle').textContent = HO.title;
+    document.getElementById('hotelCard').innerHTML = `<div class="photo-slot">${photoHTML(HO.photo)}</div><div class="vc-body"><h4>${HO.cardTitle}</h4>${HO.text.map(t => `<p>${t}</p>`).join('')}</div>`;
+    document.getElementById('hotelGrid').innerHTML = stayCards(HO.cards);
+  }
+  if(AR){
+    document.getElementById('areaTitle').textContent = AR.title;
+    document.getElementById('areaGrid').innerHTML = stayCards(AR.cards);
+  }
   if(ST){
     document.getElementById('staysHeading').textContent = ST.heading;
     document.getElementById('staysIntro').textContent = ST.intro;

@@ -55,7 +55,7 @@
 //   unsubscribedAt = they clicked Unsubscribe in one of those emails: never emailed again)
 // The Black Friday email itself: bf-email.js (design + which trips have a code). Sending: smtp.js.
 //
-// A testimonial: { id, name, fullText, shortVersion, category, featured, carousel, sortOrder, createdAt, updatedAt }
+// A testimonial: { id, name, fullText, shortVersion, category, featured, carousel, photo?, sortOrder, createdAt, updatedAt }
 'use strict';
 const http = require('http');
 const fs = require('fs');
@@ -153,6 +153,13 @@ function validateTestimonial(body) {
     if (body[key] === undefined) continue;
     if (typeof body[key] !== 'boolean') return { error: `${key} must be true or false.` };
     value[key] = body[key];
+  }
+  // "photo" (since 2026-12-12) = a picture uploaded in the admin (POST /site-api/pictures, folder testimonials), not shown
+  // on the website yet. Same rules: left as it was when a save doesn't mention it; '' (or null) removes it.
+  if (body.photo !== undefined) {
+    const photo = body.photo === null ? '' : body.photo;
+    if (typeof photo !== 'string' || (photo && !/^\/site-api\/pictures\/testimonials\/[a-z0-9-]+-[0-9a-f]{8}\.(webp|jpg|png)$/.test(photo))) return { error: 'The photo must be a picture uploaded in the admin.' };
+    value.photo = photo;
   }
   return { value };
 }

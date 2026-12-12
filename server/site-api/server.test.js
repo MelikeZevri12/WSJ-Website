@@ -536,6 +536,52 @@ test('picture swaps: anyone reads them, staff replace one trip\'s list, bad pict
       { original: '/images/land-trips/morocco.webp', url: 'https://evil.example/x.jpg' }, { original: '/images/land-trips/morocco.webp', url: 'javascript:alert(1)' }])
       assert.equal((await s.call('PUT', '/picture-swaps/morocco', { swaps: [bad] })).status, 400);
     assert.equal((await s.call('PUT', '/picture-swaps/Bad%20Trip', { swaps: [] })).status, 400);
+    // spots: the same file in two places = two rows; "keep the original" only with a spot
+    const two = await s.call('PUT', '/picture-swaps/austria-summer', { swaps: [
+      { original: '/images/land-trips/austria/spa.webp', spot: 'itinerary  ·  Thermal spa day', url: up.body.url },
+      { original: '/images/land-trips/austria/spa.webp', spot: 'highlights · Thermal spas', url: '/images/land-trips/austria/spa.webp' },
+      { original: '/images/land-trips/austria/spa.webp', url: '/images/land-trips/austria/spa.webp' }] });
+    assert.equal(two.status, 200);
+    assert.deepEqual(two.body.map((r) => [r.spot, r.url === up.body.url]), [['itinerary · Thermal spa day', true], ['highlights · Thermal spas', false]]);
     assert.equal((await s.call('PUT', '/picture-swaps/morocco', {})).status, 400);
+  } finally { await s.close(); }
+});
+
+test('testimonial photos: uploaded to the testimonials folder, kept when a save leaves it out, removed with an empty one', async () => {
+  const s = await start(null);
+  try {
+    const webp = 'data:image/webp;base64,' + Buffer.from('fake-webp-bytes').toString('base64');
+    const up = await s.call('POST', '/pictures', { folder: 'testimonials', data: webp, name: 'Kylie family.jpg' });
+    assert.equal(up.status, 201); assert.match(up.body.url, /^\/site-api\/pictures\/testimonials\/kylie-family-[0-9a-f]{8}\.webp$/);
+    const made = await s.call('POST', '/testimonials', { ...kylie, photo: up.body.url });
+    assert.equal(made.status, 201); assert.equal(made.body.photo, up.body.url);
+    // the star / carousel switches save without mentioning the photo: it stays
+    const kept = await s.call('PUT', `/testimonials/${made.body.id}`, { ...kylie, featured: true });
+    assert.equal(kept.body.photo, up.body.url);
+    assert.equal((await s.call('GET', '/testimonials', null, null)).body[0].photo, up.body.url);
+    const removed = await s.call('PUT', `/testimonials/${made.body.id}`, { ...kylie, photo: '' });
+    assert.equal(removed.body.photo, '');
+    for (const bad of ['https://evil.example/x.jpg', '/site-api/pictures/cruises/a-12345678.webp', 'javascript:alert(1)', 42])
+      assert.equal((await s.call('PUT', `/testimonials/${made.body.id}`, { ...kylie, photo: bad })).status, 400);
+  } finally { await s.close(); }
+});
+
+test('picture swaps: a carousel of extra pictures for one place (Austria itinerary days)', async () => {
+  const s = await start(null);
+  try {
+    const webp = 'data:image/webp;base64,' + Buffer.from('fake-webp-bytes').toString('base64');
+    const a = (await s.call('POST', '/pictures', { folder: 'land-trips', data: webp })).body.url;
+    const b = (await s.call('POST', '/pictures', { folder: 'land-trips', data: webp })).body.url;
+    const day = { original: '/images/land-trips/austria/spa.webp', spot: 'itinerary · Thermal spa day' };
+    // the first picture stays the original, two more after it
+    const ok = await s.call('PUT', '/picture-swaps/austria-summer', { swaps: [{ ...day, url: day.original, extra: [a, b] }] });
+    assert.equal(ok.status, 200); assert.deepEqual(ok.body[0].extra, [a, b]);
+    assert.deepEqual((await s.call('GET', '/picture-swaps', null, null)).body[0].extra, [a, b]);
+    // no extra = no carousel field
+    const one = await s.call('PUT', '/picture-swaps/austria-summer', { swaps: [{ ...day, url: a, extra: [] }] });
+    assert.equal(one.body[0].extra, undefined);
+    assert.equal((await s.call('PUT', '/picture-swaps/austria-summer', { swaps: [{ ...day, url: a, extra: ['https://evil.example/x.jpg'] }] })).status, 400);
+    assert.equal((await s.call('PUT', '/picture-swaps/austria-summer', { swaps: [{ ...day, url: a, extra: Array(12).fill(b) }] })).status, 400);
+    assert.equal((await s.call('PUT', '/picture-swaps/austria-summer', { swaps: [{ original: day.original, url: a, extra: [b] }] })).status, 400);
   } finally { await s.close(); }
 });
