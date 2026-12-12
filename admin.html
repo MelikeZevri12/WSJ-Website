@@ -516,12 +516,383 @@
     .global-nav .gn-wrap{flex-direction:column;align-items:flex-start;gap:10px;}
     .admin-modal-body,.admin-modal-head,.admin-modal-foot{padding-left:18px;padding-right:18px;}
   }
+
+  /* =====================================================================
+     REDESIGN 2026-12-12 (from admin-live-mockup.html): navbar Trips · Website · Other, the big title as the
+     switch, compact toolbars with a Show menu, Status flags, one-scroll cruise editor, Messages inbox,
+     cards on phones. Everything below overrides the older styles above.
+     ===================================================================== */
+  :root{
+    --gold-tint:color-mix(in srgb,var(--gold) 18%,var(--white));
+    --gold-line:color-mix(in srgb,var(--gold) 45%,var(--white));
+    --th:#dee9e6;
+    --radius:10px;
+  }
+  html{scrollbar-gutter:stable;scroll-behavior:auto;}
+  body{font-size:15px;line-height:1.45;}
+  .grow{flex:1;}
+  .muted{color:var(--muted);}
+  .nw{white-space:nowrap;}
+  .serif-i{font-family:'Libre Baskerville',serif;font-style:italic;font-weight:400;}
+
+  /* navbar */
+  .global-nav .gn-name{display:flex;align-items:baseline;gap:8px;}
+  .gn-logo .gn-app{font-family:'Titillium Web',sans-serif;font-weight:600;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#c7ccd1;line-height:1;margin-left:-3px;align-self:flex-start;position:relative;top:6px;}
+  .navcount{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;margin-left:6px;border-radius:999px;background:var(--red);color:#fff;font-size:11px;font-weight:800;letter-spacing:0;vertical-align:2px;}
+  .navcount[hidden]{display:none;}
+  body.logged-out #gnLinks [data-top]{display:none;}
+  body.logged-out .gn-toggle{visibility:hidden;}
+  @media (max-width:760px){
+    .global-nav > .gn-wrap{flex-flow:row;align-items:center;gap:0;position:relative;min-height:66px;padding-left:16px;padding-right:16px;}
+    .global-nav > .gn-wrap > .gn-logo{position:static;transform:none;gap:8px;white-space:nowrap;flex-direction:row;align-items:baseline;min-width:0;}
+    .global-nav > .gn-wrap > .gn-logo .gn-script,.global-nav > .gn-wrap > .gn-logo .gn-sans{font-size:clamp(20px,5.9vw,27px);}
+    .global-nav > .gn-wrap > .gn-logo{margin-right:12px;}
+    .global-nav > .gn-wrap > .gn-logo .gn-app{font-size:9px;top:5px;}
+    .gn-toggle{margin-left:auto;}
+    .gn-drawer-logo .gn-app{font-size:8.5px;top:5px;}
+  }
+
+  /* page */
+  .admin-wrap{max-width:1320px;padding:28px 32px 80px;}
+  .tripnav{margin:4px 0 18px;border-bottom:1px solid var(--line);}
+  .tripnav.notabs{padding-bottom:12px;}
+  .ttitle{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 26px;margin:0;font-family:'Libre Baskerville',serif;font-weight:700;font-size:30px;line-height:1.2;}
+  .ttitle a{text-decoration:none;color:#b9b2a2;transition:color .15s;}
+  .ttitle a:hover{color:var(--muted);}
+  .ttitle a.on{color:var(--dark);}
+  .ttitle .tcount{font-family:'Titillium Web',sans-serif;font-size:12px;font-weight:800;background:var(--red);color:#fff;border-radius:999px;padding:0 7px;line-height:19px;vertical-align:6px;margin-left:6px;display:inline-block;}
+  .ttitle a:not(.on) .tcount{opacity:.75;}
+  .subtabs{display:flex;gap:26px;margin:6px 0 0;overflow-x:auto;scrollbar-width:none;}
+  .subtabs::-webkit-scrollbar{display:none;}
+  .subtabs a{text-decoration:none;color:var(--muted);font-weight:700;font-size:15px;padding:10px 0 11px;border-bottom:2.5px solid transparent;margin-bottom:-1px;white-space:nowrap;display:inline-flex;align-items:center;gap:7px;}
+  .subtabs a:hover{color:var(--dark);}
+  .subtabs a.on{color:var(--green-dark);border-color:var(--green-dark);}
+  .subtabs .sc{font-size:11px;font-weight:800;background:var(--gold-tint);border:1px solid var(--gold-line);color:#8a6418;border-radius:999px;padding:0 7px;line-height:17px;}
+  .admin-hint.list-sum{margin:-6px 0 14px;font-size:13.5px;color:var(--muted);max-width:900px;}
+  .kstat{font-size:15px;color:var(--muted);white-space:nowrap;} .kstat b{color:var(--dark);}
+
+  /* buttons */
+  .btn{padding:9px 16px;font-size:14.5px;border-radius:7px;white-space:nowrap;}
+  .btn-outline{border:1px solid var(--line);}
+  .btn-outline:hover{border-color:var(--dark);color:var(--dark);}
+  .btn-sm{padding:6px 12px;font-size:13.5px;}
+  .btn-ghost{background:transparent;color:var(--green-dark);border:1px solid transparent;}
+  .btn-ghost:hover{text-decoration:underline;}
+  .btn[hidden]{display:none;}
+  .linkbtn{border:0;background:none;padding:0;font:inherit;font-size:14px;font-weight:700;color:var(--green-dark);cursor:pointer;white-space:nowrap;text-decoration:none;}
+  .linkbtn:hover{text-decoration:underline;}
+  .linkdanger{border:0;background:none;color:var(--red);font-weight:700;font-size:14px;padding:0;cursor:pointer;font-family:inherit;}
+  .linkdanger:hover{text-decoration:underline;}
+
+  /* toolbar: search, Filters (phones), Show/Sort menus, add button */
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px;}
+  .toolbar.oneline{flex-wrap:nowrap;}
+  .toolbar .search,.search{height:40px;flex:1 1 300px;min-width:160px;max-width:440px;border:1px solid var(--line);background:var(--white);border-radius:8px;padding:0 12px;font-family:inherit;font-size:15px;color:var(--dark);}
+  .search:focus{outline:2px solid var(--green);border-color:var(--green-dark);}
+  .search.sm{height:36px;font-size:14px;min-width:0;flex:none;}
+  .toolbar .filters{display:flex;gap:10px;align-items:center;flex:none;}
+  .toolbar > .btn{height:40px;flex:none;}
+  .ftoggle{display:none;}
+  .ftags{display:contents;}
+  .ftag{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--green-line);background:var(--green-tint);color:var(--green-hover);font-weight:700;font-size:13.5px;white-space:nowrap;cursor:pointer;font-family:inherit;flex:none;}
+  .ftag span{font-size:11px;opacity:.7;} .ftag:hover span{opacity:1;}
+  .sortby{display:inline-flex;align-items:center;gap:6px;height:40px;border:1px solid var(--line);background:var(--white);border-radius:8px;padding:0 0 0 14px;flex:none;position:relative;}
+  .sortby > span{font-size:15px;font-weight:600;color:var(--muted);white-space:nowrap;}
+  .sortby select{border:0;background:transparent;font:inherit;font-size:15px;font-weight:600;color:var(--dark);height:100%;padding:0 10px 0 2px;outline:none;cursor:pointer;max-width:280px;}
+  .sortby:focus-within{outline:2px solid var(--green);}
+  .ddbtn{border:0;background:none;font:inherit;font-weight:600;font-size:15px;color:var(--dark);display:flex;align-items:center;gap:10px;height:100%;padding:0 12px 0 4px;cursor:pointer;white-space:nowrap;}
+  .ddbtn svg{color:var(--muted);flex:none;}
+  .dd-dot{width:7px;height:7px;border-radius:50%;background:var(--gold);display:inline-block;}
+  .dd-dot[hidden]{display:none;}
+  .ddmenu{position:absolute;top:calc(100% + 6px);right:0;min-width:250px;background:var(--white);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px rgba(21,34,48,.16);padding:6px;z-index:30;display:flex;flex-direction:column;}
+  .ddmenu[hidden]{display:none;}
+  .ddmenu button,.ddmenu .dd-tog{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:10px 14px;border:0;background:none;border-radius:7px;text-align:left;font:inherit;font-size:14.5px;font-weight:600;color:var(--dark);cursor:pointer;white-space:nowrap;}
+  .ddmenu button:hover,.ddmenu .dd-tog:hover{background:var(--green-tint);}
+  .dd-tog > span{display:flex;align-items:center;gap:10px;}
+  .dd-tog input{position:absolute;opacity:0;pointer-events:none;}
+  .dd-box{width:17px;height:17px;border-radius:5px;border:1.5px solid #c9c2b0;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:800;color:var(--white);flex:none;}
+  .dd-tog input:checked + .dd-box{background:var(--green-dark);border-color:var(--green-dark);}
+  .dd-tog input:checked + .dd-box::after{content:"✓";}
+  .dd-tog input:focus-visible + .dd-box{outline:2px solid var(--green);outline-offset:2px;}
+  .dd-h{font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding:8px 14px 4px;}
+  .dd-sep{height:1px;background:var(--line);margin:6px 4px;}
+  .ddmenu .cnt{font-style:normal;font-size:12px;font-weight:700;background:rgba(21,34,48,.08);border-radius:999px;padding:0 7px;line-height:18px;color:var(--muted);}
+  .chk{display:inline-flex;gap:8px;align-items:center;height:40px;border:1px solid var(--line);background:var(--white);border-radius:8px;padding:0 13px;font-size:14.5px;font-weight:600;cursor:pointer;user-select:none;white-space:nowrap;flex:none;}
+  .chk input{margin:0;accent-color:var(--green-dark);width:15px;height:15px;}
+  .chk:has(input:checked){background:var(--green-tint);border-color:var(--green-line);color:var(--green-hover);}
+  .chk.sm{height:34px;font-size:13.5px;}
+  .splitadd{position:relative;display:flex;flex:none;}
+  .splitadd > .btn{height:40px;}
+  .splitadd > .btn:first-child{border-radius:7px 0 0 7px;}
+  .splitadd > .btn.more{border-radius:0 7px 7px 0;padding:0 10px;border-left:1px solid rgba(255,255,255,.35);}
+  .splitadd .ddmenu{min-width:180px;}
+
+  /* lists */
+  .admin-card{border-radius:var(--radius);box-shadow:none;outline:none;}
+  .cruise-table.classic thead th{background:var(--th);border-bottom:0;padding:10px 14px;font-size:11.5px;white-space:nowrap;}
+  .cruise-table.classic td{padding:18px 14px;border-left:0;border-bottom:0;border-top:1px solid var(--line);}
+  .cruise-table.classic tbody tr:first-child td{border-top:0;}
+  .cruise-table.classic tbody tr:nth-child(even) td{background:#f2f4f1;}
+  .cruise-table.classic tbody tr:hover td{background:var(--green-tint);}
+  .cruise-table.classic th.num,.cruise-table.classic td.num{text-align:center;}
+  .cruise-table.classic th.ck,.cruise-table.classic td.ck{width:38px;padding-right:0;}
+  .cruise-table td.em{max-width:260px;overflow:hidden;white-space:nowrap;}
+  .cruise-id-cell{color:var(--dark);font-weight:700;}
+  .cruise-id-cell .dep-dot,.dep-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green-dark);margin-right:8px;vertical-align:middle;}
+  .dep-dot.past{background:#bbb;}
+  .ship-cell{font-size:14.5px;}
+  .line-badge{padding:2px 9px;font-size:12.5px;letter-spacing:0;line-height:1.5;}
+  .pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:999px;padding:2px 9px;border:1px solid;white-space:nowrap;line-height:1.5;vertical-align:middle;font-family:'Titillium Web',sans-serif;}
+  .pill.addon{background:var(--sky-tint);border-color:var(--sky-line);color:var(--blue);}
+  .pill.b2b{background:#e7efe0;border-color:var(--green-line);color:var(--green-hover);}
+  .pill.hosted{background:#f1e8f6;border-color:#d9c3e6;color:#7b4f95;}
+  .pill.sold,.pill.warn{background:var(--red-tint);border-color:var(--red-line);color:var(--red);}
+  .pill.req{background:var(--gold-tint);border-color:var(--gold-line);color:#8a6418;}
+  .pill.paid{background:var(--green-tint);border-color:var(--green-line);color:var(--green-dark);}
+  .pill.sm{font-size:10px;}
+  .legsn{font-size:13px;color:var(--muted);font-weight:600;white-space:nowrap;}
+  .okc{color:var(--green-dark);font-weight:700;font-size:14px;white-space:nowrap;}
+  .miss{display:inline-flex;flex-wrap:wrap;gap:5px;}
+  .mchip{font-family:inherit;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--red-tint);border:1px solid var(--red-line);color:var(--red);text-decoration:none;white-space:nowrap;cursor:pointer;line-height:1.5;}
+  .mchip::before{content:"+ ";}
+  .mchip:hover{background:var(--red);color:#fff;}
+  .mchip.b{cursor:inherit;} .mchip.b::before{content:"";} .mchip.b:hover{background:var(--red-tint);color:var(--red);}
+  .flags-cell{line-height:1.5;}
+  .viewp{color:var(--green-dark);font-weight:700;text-decoration:none;font-size:14px;white-space:nowrap;}
+  .viewp:hover{text-decoration:underline;}
+  .empty{padding:28px;text-align:center;color:var(--muted);}
+  .soon-note{background:var(--gold-tint);border:1px solid var(--gold-line);border-radius:var(--radius);padding:12px 16px;margin-bottom:16px;font-size:14.5px;line-height:1.5;max-width:900px;}
+  .is-preview{opacity:.5;pointer-events:none;user-select:none;}
+  .pthumb{display:inline-block;width:30px;height:30px;border-radius:7px;vertical-align:middle;margin-right:10px;object-fit:cover;background:var(--paper);}
+  .pthumb.none{background:repeating-linear-gradient(45deg,#ece7da 0 6px,#f6f2e8 6px 12px);border:1px dashed #cfc6b0;}
+  .cruise-table td .pill + .pill{margin-left:4px;}
+
+  /* switch (Told, Handled, Carousel) */
+  .swb{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:var(--muted);white-space:nowrap;position:relative;}
+  .swb input{position:absolute;opacity:0;width:1px;height:1px;}
+  .swb i{width:34px;height:20px;border-radius:999px;background:#d9d3c4;position:relative;transition:background .15s;flex:none;}
+  .swb i::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s;}
+  .swb.on i,.swb:has(input:checked) i{background:var(--green-dark);}
+  .swb.on i::after,.swb:has(input:checked) i::after{transform:translateX(14px);}
+  .swb.on{color:var(--green-dark);}
+  .swb:focus-visible i,.swb:has(input:focus-visible) i{outline:2px solid var(--green);outline-offset:2px;}
+  .swb[disabled],.swb:has(input:disabled){opacity:.5;cursor:wait;}
+  .copyem{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;max-width:100%;font-size:.94em;color:var(--dark);border-radius:6px;padding:3px 6px;margin:-3px -6px;overflow:hidden;text-overflow:ellipsis;}
+  .copyem svg{flex:none;opacity:0;color:var(--green-dark);transition:opacity .15s;}
+  .copyem:hover,.copyem:focus-visible{background:#eef3e8;color:var(--green-dark);} .copyem:hover svg,.copyem:focus-visible svg{opacity:1;}
+  .copyem.done{background:#e3edd8;color:var(--green-dark);}
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--dark);color:var(--white);padding:10px 18px;border-radius:999px;font-weight:600;z-index:2000;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:calc(100vw - 32px);text-align:center;}
+
+  /* phone/desktop swaps + phone cards */
+  .m-only{display:none !important;}
+  .mlist{display:flex;flex-direction:column;gap:8px;}
+  .mcard{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;cursor:pointer;}
+  .mlist.classic .mcard:nth-child(even){background:#f2f4f1;}
+  .mcard .cl1{font-weight:700;font-size:15px;line-height:1.35;}
+  .mcard .cl1 .pill{font-size:10px;}
+  .mcard .cl2{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.4;}
+  .mcard .cl2 .serif-i{font-family:inherit;font-style:italic;}
+  .mcard .cl3{margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:5px;}
+  .t1sep{color:var(--muted);font-weight:400;}
+  .fab,.fab-menu{display:none;}
+
+  /* Land Trips list (design only) */
+  .ltrow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 18px;border-top:1px solid var(--line);}
+  .ltrow:first-child{border-top:0;} .ltrow:nth-child(even){background:#f2f4f1;}
+  .ltn{font-weight:700;font-size:15.5px;}
+
+  /* Ships: cruise line cards in a grid */
+  .cruise-line-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;align-items:start;}
+  .cruise-line-card{border-radius:var(--radius);box-shadow:none;outline:none;}
+
+  /* Messages inbox */
+  .inbox{display:grid;grid-template-columns:220px minmax(280px,380px) minmax(0,1fr);background:var(--white);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-height:calc(100vh - 230px);}
+  .ib-cats{padding:18px 14px;border-right:1px solid var(--line);background:#faf7ef;display:flex;flex-direction:column;gap:12px;}
+  .ib-h{font-family:'Libre Baskerville',serif;font-size:20px;margin:0 6px 4px;}
+  .mcats{display:flex;flex-direction:column;gap:2px;}
+  .mcats a{display:flex;justify-content:space-between;align-items:center;padding:9px 10px;border-radius:8px;text-decoration:none;color:var(--dark);font-weight:600;}
+  .mcats a:hover{background:var(--green-tint);} .mcats a.on{background:var(--green-dark);color:#fff;}
+  .mn{font-size:11.5px;font-weight:800;background:var(--red);color:#fff;border-radius:999px;padding:0 7px;line-height:19px;}
+  .mcats a.on .mn{background:#fff;color:var(--green-dark);}
+  .ib-cats .chk{align-self:flex-start;margin-top:auto;} .ib-cats .btn{align-self:flex-start;}
+  .ib-list{border-right:1px solid var(--line);overflow:auto;max-height:calc(100vh - 230px);}
+  .ib-lh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:16px 16px 12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--white);z-index:1;}
+  .ib-it{display:block;padding:13px 16px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--dark);border-left:3px solid transparent;}
+  .ib-it:hover{background:#f7f5ee;} .ib-it.on{background:var(--green-tint);border-left-color:var(--green-dark);}
+  .ib-it .r1{display:flex;justify-content:space-between;gap:8px;} .ib-it .r1 span{font-size:12.5px;color:var(--muted);white-space:nowrap;}
+  .ib-it .r3{font-size:13.5px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px;}
+  .ib-it.done{opacity:.6;} .ib-it .pill{margin-top:6px;}
+  .ib-it:not(.done) .r1 b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gold);margin-right:7px;vertical-align:1px;}
+  .ib-read{padding:26px 30px;overflow:auto;max-height:calc(100vh - 230px);}
+  .ib-read h2{font-family:'Libre Baskerville',serif;font-size:22px;margin:0 0 8px;line-height:1.3;}
+  .ib-read .from{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:14.5px;}
+  .ib-read .from .copyem{margin:0;padding:2px 8px;background:var(--paper);}
+  .rbody{margin:22px 0;font-size:15.5px;line-height:1.65;white-space:pre-wrap;max-width:680px;overflow-wrap:anywhere;}
+  .ract{display:flex;align-items:center;gap:16px;padding-top:16px;border-top:1px solid var(--line);}
+  .ib-read .help{color:var(--muted);font-size:13px;margin-top:14px;}
+  .ib-empty{height:100%;display:grid;place-content:center;text-align:center;color:var(--muted);} .ib-empty span{font-size:40px;opacity:.4;}
+  .crumb{display:inline-block;font-size:14px;margin-bottom:10px;color:var(--green-dark);text-decoration:none;font-weight:700;}
+
+  /* Testimonials cards */
+  .carmeter{display:flex;flex-wrap:wrap;gap:8px 18px;margin:-4px 0 10px;font-size:13.5px;color:var(--muted);}
+  .carmeter b{color:var(--dark);} .carmeter .over b{color:var(--red);}
+  .tgrid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;align-items:start;}
+  .tcard{padding:16px 18px;display:flex;flex-direction:column;gap:10px;cursor:pointer;}
+  .tcard:hover{border-color:var(--green);}
+  .tcard.feat{border-color:var(--gold-line);box-shadow:inset 0 3px 0 var(--gold);}
+  .tcard header{display:flex;align-items:center;gap:8px;} .tcard header .t-type{margin-left:auto;}
+  .tcard .t-star{all:unset;cursor:pointer;font-size:21px;line-height:1;color:#c9bfa6;} .tcard .t-star.on,.tcard .t-star:hover{color:var(--gold);}
+  .tcard .short{margin:0;font-family:'Libre Baskerville',serif;font-style:italic;font-size:15px;line-height:1.5;}
+  .tcard .short.none{font-family:inherit;font-style:normal;font-size:13.5px;color:var(--muted);}
+  .tcard .full{margin:0;font-size:14px;color:#3f463f;line-height:1.55;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;}
+  .tcard footer{display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid var(--line);}
+
+  /* Coming Soon trip cards */
+  .kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;}
+  .kcard{display:flex;flex-direction:column;cursor:pointer;}
+  .kcard:hover{border-color:var(--green);}
+  .kcard.off .kimg img{filter:grayscale(.85) opacity(.7);}
+  .kimg{display:block;height:150px;position:relative;background:linear-gradient(135deg,#2c3e50,#4d6b37);}
+  .kimg img{width:100%;height:100%;object-fit:cover;display:block;}
+  .knophoto{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.8);font-weight:700;font-size:14px;}
+  .ksign{position:absolute;left:12px;bottom:12px;background:rgba(255,253,247,.94);color:var(--dark);border-radius:999px;padding:3px 11px;font-size:13px;}
+  .kb{padding:13px 16px 14px;display:flex;flex-direction:column;gap:4px;flex:1;}
+  .kn{font-weight:700;font-size:16px;}
+  .ku{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none;}
+  .ku:hover{color:var(--green-dark);text-decoration:underline;}
+  .kf{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:10px;}
+
+  /* Statistics */
+  .stat-filters{margin-bottom:16px;}
+  .stat-filters select{min-width:0;}
+  .stat-card{border-radius:var(--radius);}
+
+  /* windows: no dashed outline, the mockup's paper background on the cruise editor */
+  dialog#addCruiseModal, dialog#chooseImageModal, dialog#portModal, dialog#cruiseLineModal, dialog#shipsModal, dialog#portMergeModal, dialog#backToBackModal,
+  dialog#bfEmailModal, dialog#testimonialModal, dialog#comingSoonModal{outline:none;border-radius:14px;}
+  .admin-modal-head{padding:16px 22px;}
+  .admin-modal-head h2{font-size:21px;}
+  .admin-modal-foot{padding:12px 22px;background:var(--paper);}
+  .admin-modal-foot .foot-note{font-size:13px;}
+  .ekicker{display:block;font-family:'Titillium Web',sans-serif;font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--green-dark);margin-bottom:2px;}
+
+  /* the cruise editor in Edit mode: side menu + one scroll of cards */
+  dialog#addCruiseModal.scroll-mode{max-width:1040px;height:min(800px,calc(100vh - 40px));}
+  #addCruiseModal.scroll-mode form{flex:1;}
+  #addCruiseModal.scroll-mode .admin-modal-body{background:linear-gradient(to right,var(--white) 180px,var(--line) 180px 181px,var(--paper) 181px) local;display:grid;grid-template-columns:180px minmax(0,1fr);column-gap:22px;align-content:start;padding:20px 24px 40px 0;scroll-behavior:auto;}
+  #addCruiseModal.scroll-mode .admin-modal-body > *{grid-column:2;}
+  #addCruiseModal.scroll-mode .modal-tab-nav{grid-column:1;grid-row:1 / span 20;position:sticky;top:0;align-self:start;display:flex;flex-direction:column;gap:2px;margin:-4px 0 0;padding:0 10px;border:0;background:none;}
+  #addCruiseModal.scroll-mode .modal-tab-btn{display:flex;align-items:center;text-align:left;padding:9px 12px;margin:0;border:0;border-radius:8px;font-weight:600;font-size:14.5px;color:var(--muted);}
+  #addCruiseModal.scroll-mode .modal-tab-btn:hover{color:var(--dark);background:var(--paper);}
+  #addCruiseModal.scroll-mode .modal-tab-btn.active{background:var(--green-tint);color:var(--green-hover);}
+  #addCruiseModal.scroll-mode .modal-tab-content{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px;}
+  #addCruiseModal.scroll-mode .modal-tab-content::before{display:block;font-family:'Titillium Web',sans-serif;font-size:17px;font-weight:700;margin:0 0 6px;color:var(--dark);}
+  #addCruiseModal.scroll-mode .modal-tab-content[data-cruise-tab="general"]::before{content:"General";}
+  #addCruiseModal.scroll-mode .modal-tab-content[data-cruise-tab="marketing"]::before{content:"Marketing";}
+  #addCruiseModal.scroll-mode .modal-tab-content[data-cruise-tab="pricing"]::before{content:"Pricing";}
+  #addCruiseModal.scroll-mode .modal-tab-content[data-cruise-tab="bookings"]::before{content:"Bookings";}
+  .mdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-left:7px;flex:none;}
+
+  /* =================== PHONES (< 768px) =================== */
+  @media (max-width:767px){
+    .d-only{display:none !important;}
+    .m-only{display:block !important;}
+    .mlist.m-only{display:flex !important;}
+    .admin-wrap{padding:16px 14px 110px;}
+    .ttitle{font-size:25px;gap:4px 20px;}
+    .othernav .ttitle{font-size:22px;gap:4px 16px;}
+    .subtabs{gap:20px;} .subtabs a{font-size:14.5px;}
+    .toolbar,.toolbar.oneline{flex-wrap:wrap;gap:8px;}
+    .toolbar .search{flex:1 1 0;max-width:none;font-size:16px;height:42px;min-width:0;}
+    .toolbar > .btn{flex:1 1 100%;justify-content:center;}
+    .ftoggle{display:inline-flex;align-items:center;gap:6px;flex:none;height:42px;padding:0 12px;border:1px solid var(--line);background:var(--white);border-radius:8px;font:inherit;font-weight:700;color:var(--dark);cursor:pointer;}
+    .ftoggle.on{background:var(--dark);color:var(--white);border-color:var(--dark);}
+    .ftoggle .fic{font-size:13px;}
+    .ftoggle .fn{background:var(--green-dark);color:var(--white);border-radius:999px;font-size:11px;padding:0 7px;line-height:17px;}
+    .ftoggle .fn[hidden]{display:none;}
+    .toolbar .filters{display:none;}
+    .toolbar .filters.open{display:flex;flex-wrap:wrap;flex-basis:100%;background:var(--white);border:1px solid var(--line);border-radius:10px;padding:10px;gap:8px;}
+    .toolbar .filters.open > *{width:100%;}
+    .toolbar .filters.open .sortby select{flex:1;max-width:none;}
+    .toolbar .filters.open .sortby .ddbtn{margin-left:auto;}
+    .ddmenu{left:0;right:0;min-width:0;}
+    .ftag{order:5;}
+    .kstat{flex:1;font-size:14px;white-space:normal;}
+    /* the round add button */
+    .fab{display:inline-flex !important;align-items:center;gap:6px;position:fixed;right:14px;bottom:18px;z-index:41;height:48px;padding:0 18px 0 14px;border-radius:999px;background:var(--green-dark);color:var(--white);border:0;font:inherit;font-size:15px;font-weight:700;box-shadow:0 8px 20px rgba(0,0,0,.25);cursor:pointer;}
+    .fab span{font-size:22px;font-weight:400;line-height:1;}
+    .admin-tab-panel[hidden] .fab{display:none !important;}
+    .fab-menu:not([hidden]){display:flex !important;flex-direction:column;position:fixed;right:14px;bottom:76px;z-index:42;background:var(--white);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px rgba(21,34,48,.2);padding:6px;min-width:190px;}
+    .fab-menu button{border:0;background:none;text-align:left;padding:12px 14px;border-radius:8px;font:inherit;font-weight:700;font-size:15px;color:var(--dark);}
+    .fab-menu button:hover{background:var(--green-tint);}
+    /* tables that stay become stacked cards */
+    #portTable thead,#waitlistTable thead,#bfTable thead{display:none;}
+    #portTable tr,#waitlistTable tr,#bfTable tr{display:block;padding:10px 14px;border-top:1px solid var(--line);}
+    #portTable tr:first-child,#waitlistTable tr:first-child,#bfTable tr:first-child{border-top:0;}
+    #portTable td,#waitlistTable td,#bfTable td{display:block;padding:2px 0 !important;border:0 !important;background:none !important;text-align:left !important;max-width:none;white-space:normal;}
+    #portTable tbody tr:nth-child(even),#waitlistTable tbody tr:nth-child(even),#bfTable tbody tr:nth-child(even){background:#f2f4f1;}
+    #waitlistTable td[data-l="Told"]{position:absolute;right:14px;top:12px;}
+    #waitlistTable tr{position:relative;}
+    #waitlistTable td[data-l="Signed up"]{font-size:12.5px;}
+    #portTable td[data-l="Port"]{font-size:15.5px;}
+    #portTable td[data-l="Cruises"]::after{content:" cruises";color:var(--muted);font-weight:400;}
+    #portTable td:last-child{position:absolute;right:14px;top:14px;}
+    #portTable tr{position:relative;}
+    .tgrid2,.kgrid,.cruise-line-grid{grid-template-columns:minmax(0,1fr);}
+    .stat-card{padding:16px;}
+    /* inbox: one pane at a time */
+    .inbox{display:block;border:0;background:none;min-height:0;}
+    .ib-cats{border:0;background:none;padding:0 0 12px;gap:10px;}
+    .ib-h,.ib-cats .btn{display:none;}
+    .mcats{flex-direction:row;overflow-x:auto;gap:6px;scrollbar-width:none;}
+    .mcats a{white-space:nowrap;border:1px solid var(--line);background:var(--white);gap:8px;}
+    .ib-cats .search.sm{width:100%;font-size:16px;height:42px;}
+    .ib-cats .chk{margin-top:0;}
+    .ib-list{border:1px solid var(--line);border-radius:10px;max-height:none;background:var(--white);}
+    .ib-lh{position:static;}
+    .ib-read{display:none;padding:0;max-height:none;}
+    .inbox.reading .ib-cats,.inbox.reading .ib-list{display:none;}
+    .inbox.reading .ib-read{display:block;}
+    .ib-read .rbody{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:16px;font-size:15px;}
+    .ract{flex-wrap:wrap;border:0;padding:0;}
+    .ract .btn{flex:1 1 100%;justify-content:center;}
+    /* windows go full screen */
+    dialog#addCruiseModal, dialog#chooseImageModal, dialog#portModal, dialog#cruiseLineModal, dialog#shipsModal, dialog#portMergeModal, dialog#backToBackModal,
+    dialog#bfEmailModal, dialog#testimonialModal, dialog#comingSoonModal{max-width:none;width:100%;height:100%;max-height:none;margin:0;border-radius:0;}
+    .admin-modal-foot{flex-wrap:wrap;}
+    .admin-modal-foot .foot-note{flex-basis:100%;}
+    .admin-modal-foot .foot-actions{width:100%;margin-left:0;}
+    .admin-modal-foot .foot-actions .btn{flex:1;justify-content:center;}
+    .admin-modal-foot .foot-actions{flex-wrap:wrap;}
+    #cruisePreviewLink{flex-basis:100%;order:3;}
+    dialog#addCruiseModal.scroll-mode{height:100%;max-height:none;}
+    /* cruise editor: the side menu becomes a row on top */
+    #addCruiseModal.scroll-mode .admin-modal-body{display:block;padding:0 14px 40px;background:var(--paper);}
+    #addCruiseModal.scroll-mode .modal-tab-nav{position:sticky;top:0;z-index:3;flex-direction:row;overflow-x:auto;margin:0 -14px 14px;padding:8px 10px;min-height:0;border-right:0;border-bottom:1px solid var(--line);background:var(--white);}
+    #addCruiseModal.scroll-mode .modal-tab-btn{white-space:nowrap;}
+  }
+  @media (max-width:640px){
+    .global-nav .gn-wrap{flex-direction:row;align-items:center;}
+  }
 </style>
 </head>
-<body>
+<body class="logged-out">
 
-<!-- GLOBAL NAV -->
-<!-- include nav active="admin" -->
+<!-- ADMIN NAVBAR (redesign 2026-12-12): Trips · Website (the website's home page) · Other.
+     Same look as the site's navbar (css/nav.css); the phone menu is js/nav.js. -->
+<div class="global-nav" id="globalNav">
+  <div class="gn-wrap">
+    <a href="#/trips/cruises" class="gn-logo">
+      <span class="gn-name"><span class="gn-script">Worldschooling</span><span class="gn-sans">Journeys</span></span><span class="gn-app">Admin</span>
+    </a>
+    <button type="button" class="gn-toggle" id="gnToggle" aria-label="Open menu" aria-expanded="false" aria-controls="gnLinks"><span></span><span></span><span></span></button>
+    <div class="gn-links" id="gnLinks">
+      <a href="#/trips/cruises" class="gn-link" data-top="trips">Trips</a>
+      <a href="/" class="gn-link" title="Back to the website">Website</a>
+      <a href="#/other/testimonials" class="gn-link" data-top="other">Other<span class="navcount" id="msgBadge" hidden></span></a>
+    </div>
+  </div>
+</div>
 
 <div id="loginScreen" class="login-screen">
   <div class="login-wordmark">
@@ -542,216 +913,168 @@
 
 <div id="dashboardRoot" hidden>
 <div class="admin-wrap">
-  <!-- Two-row menu (since 2026-11-12): the groups on top, the items of the chosen group underneath.
-       A new item = one more button here (data-group + data-tab) + its admin-tab-panel. -->
-  <div class="admin-groups" id="adminGroups">
-    <button type="button" class="admin-group-btn active" data-group="trips">Trips</button>
-    <button type="button" class="admin-group-btn" data-group="promotions">Promotions</button>
-    <button type="button" class="admin-group-btn" data-group="messages">Messages <span class="admin-badge" id="msgBadge" hidden></span></button>
-    <button type="button" class="admin-group-btn" data-group="website">Website</button>
-    <button type="button" class="admin-group-btn" data-group="statistics">Statistics</button>
-  </div>
-  <div class="admin-subnav" id="adminSubnav">
-    <button type="button" class="admin-subnav-btn active" data-group="trips" data-tab="cruises">Cruises</button>
-    <button type="button" class="admin-subnav-btn" data-group="trips" data-tab="backtoback">Back to Backs</button>
-    <button type="button" class="admin-subnav-btn" data-group="trips" data-tab="ports">Ports</button>
-    <button type="button" class="admin-subnav-btn" data-group="trips" data-tab="ships">Ships</button>
-    <button type="button" class="admin-subnav-btn" data-group="trips" data-tab="waitlist">Waitlist</button>
-    <button type="button" class="admin-subnav-btn" data-group="promotions" data-tab="blackfriday" hidden>Black Friday</button>
-    <button type="button" class="admin-subnav-btn" data-group="messages" data-tab="messages" data-reason="partner" hidden>Collaborations</button>
-    <button type="button" class="admin-subnav-btn" data-group="messages" data-tab="messages" data-reason="jobs" hidden>Jobs</button>
-    <button type="button" class="admin-subnav-btn" data-group="messages" data-tab="messages" data-reason="press" hidden>Press</button>
-    <button type="button" class="admin-subnav-btn" data-group="messages" data-tab="messages" data-reason="general" hidden>General Questions</button>
-    <button type="button" class="admin-subnav-btn" data-group="website" data-tab="testimonials" hidden>Testimonials</button>
-    <button type="button" class="admin-subnav-btn" data-group="website" data-tab="comingsoon" hidden>Coming Soon Trips</button>
-    <button type="button" class="admin-subnav-btn" data-group="statistics" data-tab="stats" data-view="hear" hidden>How Did You Hear About Us</button>
-    <button type="button" class="admin-subnav-btn" data-group="statistics" data-tab="stats" data-view="travelers" hidden>Who's Traveling</button>
-  </div>
+  <!-- The big title is the switch (Cruises | Land Trips, or Testimonials | Waitlists | Messages | Statistics),
+       the tabs underneath pick the screen. Drawn by renderAdminNav() from the address (#/trips/cruises ...). -->
+  <div id="adminNavArea"></div>
 
+  <!-- TRIPS → CRUISES → Cruises: cruises and back to backs in one list -->
   <section class="admin-tab-panel" id="tab-cruises">
-    <div class="admin-header">
-      <div>
-        <h1>Cruises</h1>
-        <p>Add and manage cruise records — each one generates a trip page like the ones your families see.</p>
+    <div class="toolbar oneline">
+      <input class="search" id="cruiseSearchInput" type="search" placeholder="Search cruises" autocomplete="off">
+      <button type="button" class="ftoggle" data-ftoggle aria-expanded="false"><span class="fic">&#9776;</span>Filters<span class="fn" id="cruiseFilterCount" hidden></span></button>
+      <span class="ftags" id="cruiseFilterTags"></span>
+      <div class="grow d-only"></div>
+      <div class="filters">
+        <div class="sortby dd">
+          <span>Show</span>
+          <button type="button" class="ddbtn" data-dd aria-haspopup="true" aria-expanded="false"><span id="cruiseShowLabel">All cruises</span><i class="dd-dot" id="cruiseShowDot" hidden></i><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <div class="ddmenu" role="menu" hidden>
+            <div class="dd-h">Only cruises missing</div>
+            <label class="dd-tog"><span><input type="checkbox" data-cruise-flag-filter="general"><i class="dd-box"></i>General info</span><em class="cnt" data-flag-count="general"></em></label>
+            <label class="dd-tog"><span><input type="checkbox" data-cruise-flag-filter="marketing"><i class="dd-box"></i>Marketing info</span><em class="cnt" data-flag-count="marketing"></em></label>
+            <label class="dd-tog"><span><input type="checkbox" data-cruise-flag-filter="prices"><i class="dd-box"></i>Prices</span><em class="cnt" data-flag-count="prices"></em></label>
+            <label class="dd-tog"><span><input type="checkbox" data-cruise-flag-filter="header"><i class="dd-box"></i>Header picture</span><em class="cnt" data-flag-count="header"></em></label>
+            <div class="dd-sep"></div>
+            <label class="dd-tog"><span><input type="checkbox" id="showPastCruisesInput"><i class="dd-box"></i>Past cruises too</span></label>
+          </div>
+        </div>
       </div>
-      <button type="button" class="btn btn-primary" id="openAddCruise">+ Add Cruise</button>
-    </div>
-
-    <div class="cruises-toolbar">
-      <div class="admin-field" style="flex:1;max-width:520px;margin-bottom:0;">
-        <input id="cruiseSearchInput" type="text" placeholder="Search by departure date, destination, ship, or cruise line...">
-      </div>
-      <label class="attention-toggle" style="flex-shrink:0;">
-        <input type="checkbox" id="showPastCruisesInput">
-        Show Past Cruises
-      </label>
-    </div>
-
-    <div class="ports-attention-bar">
-      <div class="admin-hint" id="cruisesAttentionSummary"></div>
-      <div class="attention-toggles">
-        <label class="attention-toggle"><input type="checkbox" data-cruise-flag-filter="general"> Missing General Info</label>
-        <label class="attention-toggle"><input type="checkbox" data-cruise-flag-filter="marketing"> Missing Marketing Info</label>
-        <label class="attention-toggle"><input type="checkbox" data-cruise-flag-filter="prices"> Missing Prices</label>
-        <label class="attention-toggle"><input type="checkbox" data-cruise-flag-filter="header"> Missing Header Picture</label>
+      <div class="splitadd d-only">
+        <button type="button" class="btn btn-primary" id="openAddCruise">+ Add Cruise</button><button type="button" class="btn btn-primary more" data-dd aria-haspopup="true" aria-expanded="false" aria-label="More ways to add"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="ddmenu" role="menu" hidden>
+          <button type="button" data-add="cruise"><span>Cruise</span></button>
+          <button type="button" id="openAddBackToBack"><span>Back to back</span></button>
+        </div>
       </div>
     </div>
+    <div class="admin-hint" id="cruisesAttentionSummary" hidden></div>
 
-    <div class="admin-card">
-      <table class="cruise-table" id="cruiseTable">
+    <div class="admin-card d-only">
+      <table class="cruise-table classic" id="cruiseTable">
         <thead>
           <tr>
             <th>Departure</th>
             <th>Destination</th>
             <th>Ship</th>
-            <th>Cruise Line</th>
-            <th>Flags</th>
-            <th>Actions</th>
+            <th>Cruise line</th>
+            <th>Status</th>
+            <th class="num">Page</th>
           </tr>
         </thead>
         <tbody id="cruiseTableBody"><!-- populated by loadCruises() --></tbody>
       </table>
       <div class="empty-state" id="emptyState" style="display:none;">
-        <h3>No cruises yet</h3>
-        <p>Add your first cruise to generate its trip page.</p>
+        <h3>No cruises match</h3>
+        <p>Try another search, or add a cruise to make its trip page.</p>
         <button type="button" class="btn btn-primary" id="emptyAddBtn">+ Add Cruise</button>
       </div>
     </div>
+    <div class="mlist classic m-only" id="cruiseCards"></div>
+    <div class="fab-menu" id="cruiseFabMenu" hidden>
+      <button type="button" data-add="cruise">Cruise</button>
+      <button type="button" data-add="b2b">Back to back</button>
+    </div>
+    <button type="button" class="fab" id="cruiseFab" aria-label="Add a cruise or back to back"><span>+</span> Add</button>
   </section>
 
+  <!-- TRIPS → CRUISES → Ports -->
   <section class="admin-tab-panel" id="tab-ports" hidden>
-    <div class="admin-header">
-      <div>
-        <h1>Ports</h1>
-        <p>The Port Library — reused across every cruise's itinerary instead of duplicating port details per cruise.</p>
+    <div class="toolbar oneline">
+      <input class="search" id="portSearchInput" type="search" placeholder="Search ports or countries" autocomplete="off">
+      <button type="button" class="ftoggle" data-ftoggle aria-expanded="false"><span class="fic">&#9776;</span>Filters</button>
+      <div class="grow d-only"></div>
+      <div class="filters">
+        <label class="sortby"><span>Sort</span>
+          <select id="portSortSelect" aria-label="Sort ports">
+            <option value="name">Name (A–Z)</option>
+            <option value="cruises-desc">Most cruises first</option>
+            <option value="cruises-asc">Fewest cruises first</option>
+          </select>
+        </label>
+        <label class="chk"><input type="checkbox" id="portsMissingImageFilter"> No picture</label>
+        <label class="chk"><input type="checkbox" id="portsMissingFlightPricesFilter"> No flight prices</label>
       </div>
       <button type="button" class="btn btn-primary" id="openAddPort">+ Add Port</button>
     </div>
-
-    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;">
-      <div class="admin-field" style="flex:1 1 240px;max-width:320px;">
-        <input id="portSearchInput" type="text" placeholder="Search ports by name or country...">
-      </div>
-      <div class="admin-field" style="flex:0 1 220px;">
-        <select id="portSortSelect" aria-label="Sort ports">
-          <option value="name">Sort: Name (A–Z)</option>
-          <option value="cruises-desc">Sort: Most cruises first</option>
-          <option value="cruises-asc">Sort: Fewest cruises first</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="ports-attention-bar">
-      <div class="admin-hint" id="portsAttentionSummary"></div>
-      <div class="attention-toggles">
-        <label class="attention-toggle">
-          <input type="checkbox" id="portsMissingImageFilter">
-          Show missing image
-        </label>
-        <label class="attention-toggle">
-          <input type="checkbox" id="portsMissingFlightPricesFilter">
-          Show missing flight prices
-        </label>
-      </div>
-    </div>
+    <div class="admin-hint list-sum" id="portsAttentionSummary"></div>
 
     <div class="admin-card">
-      <table class="cruise-table" id="portTable">
+      <table class="cruise-table classic" id="portTable">
         <thead>
           <tr>
-            <th>Port Name</th>
+            <th>Port</th>
             <th>Country</th>
-            <th>Cruises</th>
-            <th>Flags</th>
-            <th>Actions</th>
+            <th class="num">Cruises</th>
+            <th>Missing</th>
+            <th></th>
           </tr>
         </thead>
         <tbody id="portTableBody"><!-- populated by loadPorts() --></tbody>
       </table>
       <div class="empty-state" id="portEmptyState" style="display:none;">
-        <h3>No ports yet</h3>
-        <p>Ports are created automatically when a cruise is parsed, or you can add one by hand.</p>
+        <h3>No ports match</h3>
+        <p>Ports are made automatically when a cruise is parsed, or you can add one by hand.</p>
         <button type="button" class="btn btn-primary" id="portEmptyAddBtn">+ Add Port</button>
       </div>
     </div>
   </section>
 
+  <!-- TRIPS → CRUISES → Ships: one card per cruise line -->
   <section class="admin-tab-panel" id="tab-ships" hidden>
-    <div class="admin-header">
-      <div>
-        <h1>Ships</h1>
-        <p>The Ship Library, grouped by cruise line — every ship belongs to exactly one line and is reused across all its cruises.</p>
-      </div>
-    </div>
-
     <div class="cruise-line-grid" id="cruiseLineGrid"><!-- populated by loadShipsTab() --></div>
   </section>
 
-  <section class="admin-tab-panel" id="tab-backtoback" hidden>
-    <div class="admin-header">
-      <div>
-        <h1>Back to Backs</h1>
-        <p>Two or more independently-sellable cruises sailed back to back - each keeps its own full listing, but their pages also advertise each other.</p>
+  <!-- TRIPS → CRUISES → Waitlist: DESIGN ONLY for now (user 2026-12-12). Needs a way to store "Told" first:
+       see ../backend/PLANNED-DB-CHANGES.md. Nothing here reads or writes any data yet. -->
+  <section class="admin-tab-panel" id="tab-cwait" hidden>
+    <div class="soon-note"><b>Coming soon.</b> Families who join the waitlist of a sold-out cruise will be listed here, with a Told switch once you've let them know a spot opened up. For now they're in the Cruise Team dashboard.</div>
+    <div class="toolbar oneline is-preview" aria-hidden="true">
+      <input class="search" type="search" placeholder="Search names or emails" disabled>
+      <div class="grow d-only"></div>
+      <div class="filters">
+        <div class="sortby"><span>Cruise</span><button type="button" class="ddbtn" disabled>All cruises</button></div>
+        <button type="button" class="btn btn-outline" disabled>Download CSV</button>
       </div>
-      <button type="button" class="btn btn-primary" id="openAddBackToBack">+ Add Back to Back</button>
     </div>
-
-    <div class="cruises-toolbar">
-      <div class="admin-field" style="flex:1;max-width:520px;margin-bottom:0;">
-        <input id="backToBackSearchInput" type="text" placeholder="Search by departure date, port, ship, or cruise line...">
-      </div>
-      <label class="attention-toggle" style="flex-shrink:0;">
-        <input type="checkbox" id="showPastBackToBacksInput">
-        Show Past Back to Backs
-      </label>
-    </div>
-
-    <div class="admin-card">
-      <table class="cruise-table" id="backToBackTable">
-        <thead>
-          <tr>
-            <th>Departure</th>
-            <th>Route</th>
-            <th>Ship</th>
-            <th>Cruise Line</th>
-            <th>Length</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody id="backToBackTableBody"><!-- populated by loadBackToBacks() --></tbody>
+    <div class="admin-card is-preview" aria-hidden="true">
+      <table class="cruise-table classic">
+        <thead><tr><th class="ck"><input type="checkbox" disabled></th><th>Signed up</th><th>Name</th><th>Email</th><th>Cruise</th><th>Cabin</th><th class="num">Told</th></tr></thead>
+        <tbody>
+          <tr><td class="ck"><input type="checkbox" disabled></td><td class="muted">Example</td><td><b>A family</b></td><td class="muted">name@example.com</td><td>Sold-out cruise</td><td>Balcony</td><td class="num"><span class="swb"><i></i></span></td></tr>
+          <tr><td class="ck"><input type="checkbox" disabled></td><td class="muted">Example</td><td><b>Another family</b></td><td class="muted">name@example.com</td><td>Sold-out cruise</td><td>Inside</td><td class="num"><span class="swb on"><i></i></span></td></tr>
+        </tbody>
       </table>
-      <div class="empty-state" id="backToBackEmptyState" style="display:none;">
-        <h3>No Back to Backs yet</h3>
-        <p>Group two or more cruises that sail back to back so their pages can advertise each other.</p>
-        <button type="button" class="btn btn-primary" id="backToBackEmptyAddBtn">+ Add Back to Back</button>
-      </div>
     </div>
   </section>
 
-  <section class="admin-tab-panel" id="tab-waitlist" hidden>
-    <div class="admin-header">
-      <div>
-        <h1>Waitlist</h1>
-        <p>Families who signed up on a land trip page to be notified when it's released (or when a sold-out departure opens up). Tick them off once you've let them know. Sign-ups for Coming Soon trips are in Website → Coming Soon Trips.</p>
-      </div>
-      <button type="button" class="btn btn-primary" id="waitlistCsvBtn">Download CSV</button>
+  <!-- TRIPS → LAND TRIPS → Land Trips: DESIGN ONLY for now (user 2026-12-12): names + Edit Page, not connected yet.
+       The trip pages are still edited in their own files (land-trips/*.html). Names come from js/trips.js. -->
+  <section class="admin-tab-panel" id="tab-land" hidden>
+    <div class="toolbar oneline">
+      <input class="search" id="landSearchInput" type="search" placeholder="Search land trips" autocomplete="off">
+      <div class="grow d-only"></div>
+      <button type="button" class="btn btn-primary d-only" data-not-yet>+ Add Land Trip</button>
     </div>
+    <div class="admin-card ltlist" id="landTripList"></div>
+    <p class="admin-hint list-sum">Editing land trips here isn't connected yet. Their pages are still updated by hand.</p>
+  </section>
 
-    <div class="cruises-toolbar">
-      <div class="admin-field" style="flex:0 1 320px;margin-bottom:0;">
-        <select id="waitlistTripFilter"><option value="">All trips</option></select>
+  <!-- TRIPS → LAND TRIPS → Waitlist: families who signed up on a land trip page -->
+  <section class="admin-tab-panel" id="tab-waitlist" hidden>
+    <div class="toolbar oneline">
+      <input class="search" id="waitlistSearchInput" type="search" placeholder="Search names or emails" autocomplete="off">
+      <button type="button" class="ftoggle" data-ftoggle aria-expanded="false"><span class="fic">&#9776;</span>Filters</button>
+      <div class="grow d-only"></div>
+      <div class="filters">
+        <label class="sortby"><span>Trip</span><select id="waitlistTripFilter"><option value="">All trips</option></select></label>
+        <label class="chk"><input type="checkbox" id="waitlistHideNotified"> Hide people already told</label>
+        <button type="button" class="btn btn-outline" id="waitlistCsvBtn">Download CSV</button>
       </div>
-      <div class="admin-field" style="flex:1;max-width:360px;margin-bottom:0;">
-        <input id="waitlistSearchInput" type="text" placeholder="Search by name or email...">
-      </div>
-      <label class="attention-toggle" style="flex-shrink:0;">
-        <input type="checkbox" id="waitlistHideNotified">
-        Hide notified
-      </label>
     </div>
+    <p class="admin-hint list-sum">Families who joined the waitlist on a land trip page. Switch Told on once you've let them know. Sign-ups for Coming Soon trips are under Other → Waitlists.</p>
 
     <div class="admin-card">
-      <table class="cruise-table" id="waitlistTable">
+      <table class="cruise-table classic" id="waitlistTable">
         <thead>
           <tr>
             <th>Signed up</th>
@@ -759,51 +1082,56 @@
             <th>Departure</th>
             <th>Name</th>
             <th>Email</th>
-            <th>Notified</th>
+            <th class="num">Told</th>
           </tr>
         </thead>
         <tbody id="waitlistTableBody"><!-- populated by loadWaitlist() --></tbody>
       </table>
       <div class="empty-state" id="waitlistEmptyState" style="display:none;">
-        <h3>No waitlist signups yet</h3>
+        <h3>No waitlist sign-ups yet</h3>
         <p>When someone clicks "Join the Waitlist" on a land trip page and leaves their name and email, they'll show up here.</p>
       </div>
     </div>
   </section>
 
-  <section class="admin-tab-panel" id="tab-blackfriday" hidden>
-    <div class="admin-header">
-      <div>
-        <h1>Black Friday Waitlist</h1>
-        <p>Families who joined the Black Friday waitlist on <a href="/black-friday" target="_blank" rel="noopener">worldschoolingjourneys.com/black-friday</a> (the link the social media team shares). Kept on the website's own server. Someone who signs up again with the same email is updated, not added twice.</p>
-      </div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <button type="button" class="btn btn-outline" id="bfCsvBtn">Download CSV</button>
-        <button type="button" class="btn btn-primary" id="bfEmailBtn">Email the Codes</button>
-      </div>
-    </div>
-
+  <!-- Back to Backs: they're rows in the Cruises list now (they open the same Back to Back window). This panel is
+       never shown; it stays because the Back to Back window's code still fills its table. -->
+  <section class="admin-tab-panel" id="tab-backtoback" hidden>
     <div class="cruises-toolbar">
-      <div class="admin-field" style="flex:0 1 320px;margin-bottom:0;">
-        <select id="bfTripFilter"><option value="">All trips</option></select>
-      </div>
-      <div class="admin-field" style="flex:0 1 240px;margin-bottom:0;">
-        <select id="bfStatusFilter">
-          <option value="">Any code email status</option>
-          <option value="ready">Ready for the code email</option>
-          <option value="sent">Code email sent</option>
-          <option value="wait">No code yet for their trips</option>
-          <option value="unsub">Unsubscribed</option>
-        </select>
-      </div>
-      <div class="admin-field" style="flex:1;max-width:360px;margin-bottom:0;">
-        <input id="bfSearchInput" type="text" placeholder="Search by name or email...">
-      </div>
-      <div class="admin-hint" id="bfCount" style="margin:0;"></div>
+      <input id="backToBackSearchInput" type="text">
+      <input type="checkbox" id="showPastBackToBacksInput">
     </div>
+    <table class="cruise-table" id="backToBackTable"><tbody id="backToBackTableBody"></tbody></table>
+    <div class="empty-state" id="backToBackEmptyState" style="display:none;">
+      <button type="button" class="btn btn-primary" id="backToBackEmptyAddBtn">+ Add Back to Back</button>
+    </div>
+  </section>
+
+  <!-- Black Friday (sale over 2026-12-01): not in the menu any more; still reachable at #/other/blackfriday -->
+  <section class="admin-tab-panel" id="tab-blackfriday" hidden>
+    <div class="toolbar oneline">
+      <input class="search" id="bfSearchInput" type="search" placeholder="Search names or emails" autocomplete="off">
+      <button type="button" class="ftoggle" data-ftoggle aria-expanded="false"><span class="fic">&#9776;</span>Filters</button>
+      <div class="grow d-only"></div>
+      <div class="filters">
+        <label class="sortby"><span>Trip</span><select id="bfTripFilter"><option value="">All trips</option></select></label>
+        <label class="sortby"><span>Code email</span>
+          <select id="bfStatusFilter">
+            <option value="">Any</option>
+            <option value="ready">Ready for the code email</option>
+            <option value="sent">Code email sent</option>
+            <option value="wait">No code yet for their trips</option>
+            <option value="unsub">Unsubscribed</option>
+          </select>
+        </label>
+        <button type="button" class="btn btn-outline" id="bfCsvBtn">Download CSV</button>
+      </div>
+      <button type="button" class="btn btn-primary" id="bfEmailBtn">Email the Codes</button>
+    </div>
+    <p class="admin-hint list-sum"><span id="bfCount"></span> Families who joined the Black Friday waitlist on <a href="/black-friday" target="_blank" rel="noopener">/black-friday</a>.</p>
 
     <div class="admin-card">
-      <table class="cruise-table" id="bfTable">
+      <table class="cruise-table classic" id="bfTable">
         <thead>
           <tr>
             <th>Signed up</th>
@@ -823,54 +1151,45 @@
     </div>
   </section>
 
-  <!-- MESSAGES: contact form messages saved on the website server (server/site-api, /site-api/messages).
-       One panel for the four kinds; the menu button's data-reason picks which. -->
+  <!-- OTHER → Messages: contact form messages saved on the website server (server/site-api, /site-api/messages).
+       Three panes: kinds (#/other/messages/<kind>), the list, the open message (#/other/messages/<kind>/<id>). -->
   <section class="admin-tab-panel" id="tab-messages" hidden>
-    <div class="admin-header">
-      <div>
-        <h1 id="msgTitle">Messages</h1>
-        <p id="msgIntro"></p>
-      </div>
-      <button type="button" class="btn btn-outline" id="msgCsvBtn">Download CSV</button>
-    </div>
-    <div class="cruises-toolbar">
-      <div class="admin-field" style="flex:1;max-width:380px;margin-bottom:0;">
-        <input id="msgSearch" type="text" placeholder="Search by name, email or message...">
-      </div>
-      <label class="attention-toggle"><input type="checkbox" id="msgHideHandled"> Hide handled</label>
-      <div class="admin-hint" id="msgCount" style="margin:0;"></div>
-    </div>
-    <div class="admin-card">
-      <table class="cruise-table" id="msgTable">
-        <thead><tr><th>Received</th><th>From</th><th>Message</th><th>Handled</th><th></th></tr></thead>
-        <tbody id="msgBody"></tbody>
-      </table>
-      <div class="empty-state" id="msgEmpty" style="display:none;">
-        <h3>No messages yet</h3>
-        <p>When someone sends one through the "Send A Message" form on the website, it shows up here.</p>
-      </div>
+    <div class="inbox" id="msgInbox">
+      <aside class="ib-cats">
+        <h2 class="ib-h">Messages</h2>
+        <nav class="mcats" id="msgCats"></nav>
+        <label class="chk sm"><input type="checkbox" id="msgHideHandled" checked> Hide handled</label>
+        <input class="search sm" id="msgSearch" type="search" placeholder="Search messages" autocomplete="off">
+        <button type="button" class="btn btn-outline btn-sm" id="msgCsvBtn">Download CSV</button>
+      </aside>
+      <section class="ib-list">
+        <div class="ib-lh"><b id="msgTitle">Messages</b><span class="muted" id="msgCount"></span></div>
+        <div id="msgBody"></div>
+        <div class="empty" id="msgEmpty" style="display:none;">No messages here yet. When someone sends one through the "Send A Message" form on the website, it shows up here.</div>
+      </section>
+      <section class="ib-read" id="msgRead"></section>
     </div>
   </section>
 
-  <!-- STATISTICS: from the cruise system's booking requests (GET /bookings/stats; no names or contact details).
+  <!-- OTHER → Statistics: from the cruise system's booking requests (GET /bookings/stats; no names or contact details).
        Counted here in the page: by family (a back-to-back booking counts once across all cruises). -->
   <section class="admin-tab-panel" id="tab-stats" hidden>
-    <div class="admin-header">
-      <div>
-        <h1 id="statTitle">Statistics</h1>
-        <p id="statIntro">From the booking requests sent through the cruise and back-to-back booking forms. Land trips are booked through WeTravel, so they aren't included.</p>
+    <div class="toolbar oneline stat-filters">
+      <div class="kstat" id="statTitle">Statistics</div>
+      <button type="button" class="ftoggle" data-ftoggle aria-expanded="false"><span class="fic">&#9776;</span>Filters</button>
+      <div class="grow d-only"></div>
+      <div class="filters">
+        <label class="sortby"><span>Cruise</span><select id="statCruise" aria-label="Cruise"><option value="">All cruises</option></select></label>
+        <label class="sortby"><span>Period</span><select id="statPeriod" aria-label="Period">
+          <option value="">All time</option>
+          <option value="365">Last 12 months</option>
+          <option value="90">Last 3 months</option>
+          <option value="30">Last 30 days</option>
+        </select></label>
+        <label class="chk"><input type="checkbox" id="statBookedOnly"> Booked families only</label>
       </div>
     </div>
-    <div class="stat-filters">
-      <div class="admin-field" style="flex:0 1 380px;margin-bottom:0;"><select id="statCruise" aria-label="Cruise"><option value="">All cruises</option></select></div>
-      <div class="admin-field" style="flex:0 1 280px;margin-bottom:0;"><select id="statPeriod" aria-label="Period">
-        <option value="">All time</option>
-        <option value="365">Requests from the last 12 months</option>
-        <option value="90">Requests from the last 3 months</option>
-        <option value="30">Requests from the last 30 days</option>
-      </select></div>
-      <label class="attention-toggle"><input type="checkbox" id="statBookedOnly"> Booked families only</label>
-    </div>
+    <p class="admin-hint list-sum" id="statIntro">From the cruise and back to back booking forms. Land trips book through WeTravel, so they aren't counted here.</p>
     <div id="statError" class="error-banner" hidden></div>
     <div id="statHearView">
       <div class="admin-card stat-card">
@@ -895,84 +1214,41 @@
     </div>
   </section>
 
+  <!-- OTHER → Testimonials (website server /site-api/testimonials), one card each -->
   <section class="admin-tab-panel" id="tab-testimonials" hidden>
-    <div class="admin-header">
-      <div>
-        <h1>Testimonials</h1>
-        <p>Reviews from our families, kept on the website's own server (not the cruise system). Click one to edit or delete it. Click the star to mark your best ones as Featured: they're shown first on the website. Use the Carousel switch to choose which ones the carousels show: once any of a type is switched on, the carousels with that type show only the switched-on ones (10 at most); with none switched on they pick from all of them.</p>
+    <div class="toolbar oneline">
+      <input class="search" id="testimonialSearchInput" type="search" placeholder="Search testimonials" autocomplete="off">
+      <button type="button" class="ftoggle" data-ftoggle aria-expanded="false"><span class="fic">&#9776;</span>Filters</button>
+      <div class="grow d-only"></div>
+      <div class="filters">
+        <label class="sortby"><span>Show</span><select id="testimonialTypeFilter"><option value="">All types</option></select></label>
+        <label class="chk"><input type="checkbox" id="testimonialFeaturedOnly"> Featured only</label>
+        <label class="chk"><input type="checkbox" id="testimonialCarouselOnly"> In carousel only</label>
       </div>
-      <button type="button" class="btn btn-primary" id="addTestimonialBtn">Add Testimonial</button>
+      <button type="button" class="btn btn-primary" id="addTestimonialBtn">+ Add Testimonial</button>
     </div>
-
-    <div class="cruises-toolbar">
-      <div class="admin-field" style="flex:0 1 260px;margin-bottom:0;">
-        <select id="testimonialTypeFilter"><option value="">All types</option></select>
-      </div>
-      <div class="admin-field" style="flex:1;max-width:360px;margin-bottom:0;">
-        <input id="testimonialSearchInput" type="text" placeholder="Search by name or words...">
-      </div>
-      <label class="attention-toggle" style="flex-shrink:0;">
-        <input type="checkbox" id="testimonialFeaturedOnly">
-        Featured only
-      </label>
-      <label class="attention-toggle" style="flex-shrink:0;">
-        <input type="checkbox" id="testimonialCarouselOnly">
-        In carousel only
-      </label>
-      <div class="admin-hint" id="testimonialCount" style="margin:0;"></div>
+    <div class="carmeter" id="testimonialCount"></div>
+    <p class="admin-hint list-sum">Click the star to mark your best ones as Featured (they're shown first). The Carousel switch picks which ones the carousels show: once any of a type is on, the carousels with that type show only those (10 at most).</p>
+    <div class="tgrid2" id="testimonialTableBody"><!-- populated by loadTestimonials() --></div>
+    <div class="empty-state" id="testimonialEmptyState" style="display:none;">
+      <h3>No testimonials yet</h3>
+      <p>Click "Add Testimonial" to add the first one.</p>
     </div>
-
-    <div class="admin-card">
-      <table class="cruise-table" id="testimonialTable">
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Type</th>
-            <th>Short Version</th>
-            <th>Full Text</th>
-            <th title="Switch on to choose which testimonials the website carousels show">Carousel</th>
-          </tr>
-        </thead>
-        <tbody id="testimonialTableBody"><!-- populated by loadTestimonials() --></tbody>
-      </table>
-      <div class="empty-state" id="testimonialEmptyState" style="display:none;">
-        <h3>No testimonials yet</h3>
-        <p>Click "Add Testimonial" to add the first one.</p>
-      </div>
-    </div>
+    <div id="testimonialTable" hidden></div>
   </section>
 
-  <!-- Coming Soon Trips (since 2026-11-29): the trip ideas in the website's Coming Soon carousel, kept on the website
-       server (/site-api/coming-soon). Their sign-ups are the cruise API's trip waitlist rows with tripSlug "idea-<slug>". -->
+  <!-- OTHER → Waitlists = the Coming Soon trips (since 2026-11-29): the trip ideas in the website's Coming Soon carousel,
+       kept on the website server (/site-api/coming-soon). Their sign-ups are the cruise API's trip waitlist rows with
+       tripSlug "idea-<slug>". -->
   <section class="admin-tab-panel" id="tab-comingsoon" hidden>
-    <div class="admin-header">
-      <div>
-        <h1>Coming Soon Trips</h1>
-        <p>The trip ideas in the "Coming Soon" carousel on the Home, About, Contact and Stay Updated pages. Use the Carousel switch to show or hide a trip (the website changes right away, no deploy needed). Click a trip to see who signed up, to change its name or photo, or to delete it (its sign-ups are kept and move to Trips → Waitlist).</p>
-      </div>
-      <button type="button" class="btn btn-primary" id="addComingSoonBtn">Add Trip</button>
+    <div class="toolbar oneline">
+      <div class="kstat" id="comingSoonCount"></div>
+      <div class="grow"></div>
+      <label class="chk"><input type="checkbox" id="comingSoonShownOnly"> In carousel only</label>
+      <button type="button" class="btn btn-primary" id="addComingSoonBtn">+ Add Trip</button>
     </div>
-    <div class="cruises-toolbar">
-      <label class="attention-toggle" style="flex-shrink:0;">
-        <input type="checkbox" id="comingSoonShownOnly">
-        In carousel only
-      </label>
-      <div class="admin-hint" id="comingSoonCount" style="margin:0;"></div>
-    </div>
-    <div class="admin-card">
-      <table class="cruise-table" id="comingSoonTable">
-        <thead>
-          <tr>
-            <th style="width:92px;">Photo</th>
-            <th>Trip</th>
-            <th>Sign-ups</th>
-            <th>Page</th>
-            <th title="Switch on to show this trip in the Coming Soon carousel">Carousel</th>
-          </tr>
-        </thead>
-        <tbody id="comingSoonTableBody"><!-- populated by loadComingSoon() --></tbody>
-      </table>
-    </div>
+    <p class="admin-hint list-sum">The trip ideas in the "Coming Soon" carousel on the Home, About, Contact and Stay Updated pages. The switch shows or hides a trip right away (no deploy needed). Click a trip to see who signed up, change its name or photo, or delete it (its sign-ups move to Trips → Land Trips → Waitlist).</p>
+    <div class="kgrid" id="comingSoonTableBody"><!-- populated by loadComingSoon() --></div>
   </section>
 </div>
 
@@ -1325,9 +1601,11 @@
     </div>
 
     <div class="admin-modal-foot">
-      <div class="foot-note">All fields stay editable after Parse, Enrich, or Generate Content — nothing here is final until you save.</div>
+      <div class="foot-note" id="cruiseFootNote">Nothing is saved until you click Save.</div>
       <div class="foot-actions">
-        <button type="button" class="btn btn-primary" id="saveCruiseBtn" disabled>Save & Close</button>
+        <a class="btn btn-ghost" id="cruisePreviewLink" href="#" target="_blank" rel="noopener" hidden>Preview page ↗</a>
+        <button type="button" class="btn btn-outline" id="cruiseCancelBtn">Cancel</button>
+        <button type="button" class="btn btn-primary" id="saveCruiseBtn" disabled>Save changes</button>
       </div>
     </div>
   </form>
@@ -1787,6 +2065,7 @@
 </div>
 
 <script src="/js/picture-url.js"></script>
+<script src="/js/trips.js"></script>
 <script>
 const API = 'https://api.worldschoolingjourneys.com';
 
@@ -2391,13 +2670,31 @@ $('bookingRequestsToggleBtn').addEventListener('click', () => {
 // Shared by the cruise modal and the Back to Back journey's Marketing tab:
 // uploads immediately on selection, independent of Save. Returns the new
 // image's URL, or null after showing the error via onError.
-async function uploadHeaderImage(file, statusEl, onError) {
+// Pictures go to the WEBSITE's own server since 2026-12-08 (POST /site-api/pictures, server/site-api/pictures.js), not to
+// the cruise API any more ("Moving pictures off the API" in ../backend/CLAUDE.md). The photo is shrunk here first: max
+// 1600px wide, WebP (JPEG where the browser can't make WebP). Answers like the old upload did: a Response with { url }
+// (or { message } when something's wrong).
+async function uploadPicture(file, folder) {
+  let data;
+  try {
+    const img = await new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = () => reject(new Error('not a picture')); i.src = URL.createObjectURL(file); });
+    const scale = Math.min(1, 1600 / img.naturalWidth), c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(img.src);
+    data = c.toDataURL('image/webp', 0.84);
+    if (!data.startsWith('data:image/webp')) data = c.toDataURL('image/jpeg', 0.86);
+  } catch (e) {
+    return new Response(JSON.stringify({ message: "Couldn't read that file. Please pick a JPG, PNG or WebP photo." }), { status: 400 });
+  }
+  return apiFetch(`${SITE_API}/pictures`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ folder, data, name: file.name }) });
+}
+
+async function uploadHeaderImage(file, statusEl, onError, folder = 'cruises') {
   statusEl.textContent = 'Uploading...';
   statusEl.className = 'admin-hint';
   try {
-    const formData = new FormData();
-    formData.append('image', file);
-    const res = await apiFetch(`${API}/uploads/cruise-hero-image`, { method: 'POST', body: formData });
+    const res = await uploadPicture(file, folder);
     const body = await res.json();
     if (!res.ok) {
       onError(body.message || 'Failed to upload image.');
@@ -2432,7 +2729,7 @@ $('hostPhotoInput').addEventListener('change', async () => {
   const file = $('hostPhotoInput').files[0];
   if (!file) return;
   showError(null);
-  const url = await uploadHeaderImage(file, $('hostPhotoStatus'), showError);
+  const url = await uploadHeaderImage(file, $('hostPhotoStatus'), showError, 'hosts');
   if (url) {
     state.enrichment.hostPhotoUrl = url;
     renderHostPhotoPreview();
@@ -3064,17 +3361,46 @@ $('saveCruiseBtn').addEventListener('click', async () => {
 // ---- modal open/close ----
 // The Add-mode form is deliberately flat (General fields only, no tab nav)
 // - Marketing/Pricing/Bookings only make sense once a cruise exists to edit.
+// Edit mode (redesign 2026-12-12): General, Marketing, Pricing and Bookings are one scroll; the side menu jumps to a
+// part and follows the scrolling. Add mode still shows only General (the menu is hidden there).
+let cruiseScrollLock = 0;
 function setActiveCruiseTab(tab) {
+  const scroll = !$('cruiseTabNav').hidden;
+  $('addCruiseModal').classList.toggle('scroll-mode', scroll);
   document.querySelectorAll('#cruiseTabNav .modal-tab-btn').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.cruiseTab === tab);
   });
   document.querySelectorAll('#addCruiseModal .modal-tab-content').forEach((panel) => {
-    panel.hidden = panel.dataset.cruiseTab !== tab;
+    panel.hidden = scroll ? false : panel.dataset.cruiseTab !== tab;
   });
+  if (scroll) {
+    const body = document.querySelector('#addCruiseModal .admin-modal-body');
+    const panel = document.querySelector(`#addCruiseModal .modal-tab-content[data-cruise-tab="${tab}"]`);
+    cruiseScrollLock = Date.now() + 700;   // the smooth scroll that follows shouldn't move the highlight back
+    body.scrollTo({ top: tab === 'general' ? 0 : panel.offsetTop - 12, behavior: tab === 'general' ? 'auto' : 'smooth' });
+  }
 }
 document.querySelectorAll('#cruiseTabNav .modal-tab-btn').forEach((btn) => {
   btn.addEventListener('click', () => setActiveCruiseTab(btn.dataset.cruiseTab));
 });
+document.querySelector('#addCruiseModal .admin-modal-body').addEventListener('scroll', (e) => {
+  if ($('cruiseTabNav').hidden || Date.now() < cruiseScrollLock) return;
+  const body = e.currentTarget, panels = [...body.querySelectorAll('.modal-tab-content')];
+  let cur = panels[0];
+  panels.forEach((p) => { if (p.offsetTop - 120 <= body.scrollTop) cur = p; });
+  if (body.scrollTop + body.clientHeight >= body.scrollHeight - 4) cur = panels[panels.length - 1];
+  document.querySelectorAll('#cruiseTabNav .modal-tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.cruiseTab === cur.dataset.cruiseTab));
+});
+$('cruiseCancelBtn').addEventListener('click', () => $('addCruiseModal').close());
+// red dots in the side menu where something is missing (same rules as the list's Status flags)
+function renderCruiseEditorDots(cruise) {
+  const m = cruise ? cruiseMissingFields(cruise) : { general: [], marketing: [], prices: [], header: [] };
+  const miss = { general: m.general.length, marketing: m.marketing.length || m.header.length, pricing: m.prices.length, bookings: 0 };
+  document.querySelectorAll('#cruiseTabNav .modal-tab-btn').forEach((b) => {
+    b.querySelector('.mdot')?.remove();
+    if (miss[b.dataset.cruiseTab]) b.insertAdjacentHTML('beforeend', '<i class="mdot" title="Something is missing here"></i>');
+  });
+}
 
 // Same "every other cruise, labeled like the Cruises table" pattern used
 // elsewhere - reused here for the Add-On picker. allCruises already
@@ -3143,6 +3469,8 @@ function jumpToCruise(cruiseId) {
 function openModalShell() {
   resetState();
   $('cruiseTabNav').hidden = true;
+  $('cruisePreviewLink').hidden = true;
+  renderCruiseEditorDots(null);
   $('deleteCruiseBtn').hidden = true;
   setActiveCruiseTab('general');
   $('cruiseUrl').value = '';
@@ -3179,21 +3507,21 @@ function openModalShell() {
 }
 
 $('openAddCruise').addEventListener('click', () => {
-  $('modalTitle').textContent = 'Add Cruise';
+  $('modalTitle').textContent = 'Add Cruise'; $('saveCruiseBtn').textContent = 'Add cruise';
   $('urlField').hidden = false;
   $('urlFieldWrap').hidden = false;
   openModalShell();
 });
 
 $('emptyAddBtn').addEventListener('click', () => {
-  $('modalTitle').textContent = 'Add Cruise';
+  $('modalTitle').textContent = 'Add Cruise'; $('saveCruiseBtn').textContent = 'Add cruise';
   $('urlField').hidden = false;
   $('urlFieldWrap').hidden = false;
   openModalShell();
 });
 
 async function openEditModal(cruiseId) {
-  $('modalTitle').textContent = 'Edit Cruise';
+  $('modalTitle').textContent = 'Edit Cruise'; $('saveCruiseBtn').textContent = 'Save changes';
   $('urlField').hidden = true;
   $('urlFieldWrap').hidden = true;
   openModalShell();
@@ -3206,6 +3534,10 @@ async function openEditModal(cruiseId) {
     const cruise = await res.json();
 
     state.editingCruiseId = cruise.id;
+    $('modalTitle').innerHTML = `<span class="ekicker">Edit cruise</span>${escapeHtml(formatDateShort(cruise.departureDate))}${cruise.destination ? ' · ' + escapeHtml(cruise.destination) : ''}`;
+    $('cruisePreviewLink').href = `/cruises/${encodeURIComponent(cruise.slug || cruise.businessId)}`;
+    $('cruisePreviewLink').hidden = false;
+    renderCruiseEditorDots(cruise);
     // Re-populate now that state.editingCruiseId is set, so this cruise
     // correctly excludes itself from its own Add-On picker (the earlier
     // openModalShell() call above populated it before that id was known).
@@ -3351,50 +3683,74 @@ function cruiseMissingFields(cruise) {
   };
 }
 
+const FLAG_SECTION = { general: 'general', marketing: 'marketing', header: 'marketing', prices: 'pricing' };
+const FLAG_NAMES = { general: 'General info', marketing: 'Marketing info', prices: 'Prices', header: 'Header picture' };
+// Status column: "✓ Complete", or one red flag per missing part; a flag opens the editor on that part
 function renderCruiseFlags(cruise) {
   const missing = cruiseMissingFields(cruise);
-  return CRUISE_FLAGS.filter((f) => missing[f.key].length)
-    .map((f) => `<span class="attention-badge" title="${escapeHtml(missing[f.key].join(', '))}">${f.label.replace('Missing ', 'No ')}</span>`)
-    .join('') || '<span class="flags-ok">Complete</span>';
+  const flags = CRUISE_FLAGS.filter((f) => missing[f.key].length);
+  return flags.length ? `<span class="miss">${flags.map((f) => `<button type="button" class="mchip" data-flag-open="${cruise.id}" data-flag-sec="${FLAG_SECTION[f.key]}" title="${escapeHtml(missing[f.key].join(', '))}">${FLAG_NAMES[f.key]}</button>`).join('')}</span>`
+    : '<span class="okc">✓ Complete</span>';
 }
-
-function renderCruiseTable(cruises) {
-  const tbody = $('cruiseTableBody');
-  const table = $('cruiseTable');
-  const emptyState = $('emptyState');
-
-  if (cruises.length === 0) {
-    tbody.innerHTML = '';
-    table.style.display = 'none';
-    emptyState.style.display = 'block';
-    return;
+function renderBackToBackStatus(g) {
+  const n = g.cruises.map((c) => allCruises.find((x) => x.id === c.id)).filter((c) => c && CRUISE_FLAGS.some((f) => cruiseMissingFields(c)[f.key].length)).length;
+  return n ? `<span class="miss"><span class="mchip b" title="Open the back to back to see which">${n} cruise${n > 1 ? 's' : ''} missing info</span></span>` : '<span class="okc">✓ Complete</span>';
+}
+// One list item: a cruise or a back to back ({kind:'b2b', group})
+function cruiseListItem(c) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (c.kind === 'b2b') {
+    const legs = c.group.cruises, first = legs[0], last = legs[legs.length - 1];
+    const ships = [...new Set(legs.map((x) => x.ship?.name).filter(Boolean))];
+    const lines = [...new Set(legs.map((x) => x.cruiseLine?.name).filter(Boolean))];
+    const page = legs.length >= 3 && c.group.slug ? `/journeys/${encodeURIComponent(c.group.slug)}` : null;
+    return {
+      open: `data-b2b-open="${c.group.id}"`, past: first.departureDate.slice(0, 10) < today, date: formatDateShort(first.departureDate),
+      dest: `${escapeHtml(backToBackRoute(first, last) || 'Back to back')} <span class="pill b2b">Back to back</span> <span class="legsn">${legs.length} cruises</span>`,
+      ship: ships.map(escapeHtml).join(', '), lines, status: renderBackToBackStatus(c.group),
+      page: page ? `<a class="viewp" href="${page}" target="_blank" rel="noopener" data-view-link>View ↗</a>` : '<span class="muted" title="A 2-cruise pairing is shown on each of its cruises\' pages">—</span>',
+    };
   }
-  table.style.display = '';
-  emptyState.style.display = 'none';
-
-  tbody.innerHTML = cruises.map((cruise) => `
-      <tr data-row-open="${cruise.id}">
-        <td class="cruise-id-cell"><span class="dep-dot"></span>${formatDateShort(cruise.departureDate)}</td>
-        <td class="dest-cell">${escapeHtml(cruise.destination) || '—'}</td>
-        <td class="ship-cell">${escapeHtml(cruise.ship.name)}</td>
-        <td><span class="line-badge">${escapeHtml(cruise.cruiseLine.name)}</span></td>
-        <td class="flags-cell">${renderCruiseFlags(cruise)}</td>
-        <td>
-          <div class="row-actions">
-            <a href="/cruises/${encodeURIComponent(cruise.slug || cruise.businessId)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm" data-view-link>View Page</a>
-          </div>
-        </td>
-      </tr>`).join('');
-
-  tbody.querySelectorAll('[data-row-open]').forEach((row) => {
-    row.addEventListener('click', () => openEditModal(row.dataset.rowOpen));
-  });
-  // View Page opens a new tab and shouldn't also trigger the row's own
-  // open-modal click (it's nested inside the row).
-  tbody.querySelectorAll('[data-view-link]').forEach((link) => {
-    link.addEventListener('click', (e) => e.stopPropagation());
-  });
+  const pills = (c.isHosted ? ' <span class="pill hosted">Hosted</span>' : '') + (c.isAddOn ? ' <span class="pill addon">Add on</span>' : '') + (c.soldOut ? ' <span class="pill sold">Sold out</span>' : '');
+  return {
+    open: `data-row-open="${c.id}"`, past: c.departureDate.slice(0, 10) < today, date: formatDateShort(c.departureDate),
+    dest: `${escapeHtml(c.destination) || '—'}${pills}`, ship: escapeHtml(c.ship.name), lines: [c.cruiseLine.name], status: renderCruiseFlags(c),
+    page: `<a class="viewp" href="/cruises/${encodeURIComponent(c.slug || c.businessId)}" target="_blank" rel="noopener" data-view-link title="Open the trip page">View ↗</a>`,
+  };
 }
+
+function renderCruiseTable(items) {
+  const tbody = $('cruiseTableBody');
+  $('cruiseTable').style.display = items.length ? '' : 'none';
+  $('emptyState').style.display = items.length ? 'none' : 'block';
+  const rows = items.map(cruiseListItem);
+  tbody.innerHTML = rows.map((r) => `
+      <tr ${r.open}>
+        <td class="cruise-id-cell"><span class="dep-dot${r.past ? ' past' : ''}"></span>${r.date}</td>
+        <td class="dest-cell">${r.dest}</td>
+        <td class="ship-cell">${r.ship}</td>
+        <td>${r.lines.map((l) => `<span class="line-badge">${escapeHtml(l)}</span>`).join(' ')}</td>
+        <td class="flags-cell">${r.status}</td>
+        <td class="num">${r.page}</td>
+      </tr>`).join('');
+  // phones: one card per cruise
+  $('cruiseCards').innerHTML = rows.map((r) => `
+      <div class="mcard" ${r.open} tabindex="0">
+        <div class="cl1"><span class="nw"><span class="dep-dot${r.past ? ' past' : ''}"></span>${r.date}</span> <span class="t1sep">·</span> ${r.dest}</div>
+        <div class="cl2"><span class="serif-i">${r.ship}</span> <span class="t1sep">·</span> ${r.lines.map(escapeHtml).join(', ')}</div>
+        <div class="cl3">${r.status}<span class="grow"></span>${r.page}</div>
+      </div>`).join('') || '<div class="empty">No cruises match.</div>';
+}
+// Clicks on either list: View opens the page in a new tab, a red flag opens the editor on that part,
+// anything else opens the cruise (or the back to back window).
+['cruiseTableBody', 'cruiseCards'].forEach((id) => $(id).addEventListener('click', async (e) => {
+  if (e.target.closest('[data-view-link]')) return;
+  const flag = e.target.closest('[data-flag-open]');
+  if (flag) { await openEditModal(flag.dataset.flagOpen); setActiveCruiseTab(flag.dataset.flagSec); return; }
+  const row = e.target.closest('[data-row-open], [data-b2b-open]'); if (!row) return;
+  if (row.dataset.b2bOpen) openEditBackToBackModal(row.dataset.b2bOpen); else openEditModal(row.dataset.rowOpen);
+}));
+$('cruiseCards').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.mcard')) e.target.click(); });
 
 function escapeHtml(value) {
   const div = document.createElement('div');
@@ -3437,39 +3793,46 @@ function activeCabinCategories(line) {
   return all.filter((cat) => priced.has(cat.name.trim().toLowerCase()));
 }
 
+// The Cruises list = cruises + back to backs (redesign 2026-12-12: the Back to Backs tab is gone), soonest first.
+// A cruise that's already sailed has no reason to clutter the day-to-day list - still fully intact in the
+// API/DB, just filtered out here unless "Past cruises too" is ticked. Same-day departures still show.
 function applyCruiseSearch() {
   const query = $('cruiseSearchInput').value.trim().toLowerCase();
-  let filtered = query
-    ? allCruises.filter((c) =>
-        (c.destination || '').toLowerCase().includes(query) ||
-        c.ship.name.toLowerCase().includes(query) ||
-        c.cruiseLine.name.toLowerCase().includes(query) ||
-        formatDateShort(c.departureDate).toLowerCase().includes(query))
-    : allCruises;
-  // A cruise that's already sailed has no reason to clutter the day-to-day
-  // list - still fully intact in the API/DB, just filtered out here by
-  // default (see Show Past Cruises). Same-day departures still show, since
-  // staff may still need to work the booking that day.
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const matches = (c) => (c.destination || '').toLowerCase().includes(query) || (c.ship?.name || '').toLowerCase().includes(query)
+    || (c.cruiseLine?.name || '').toLowerCase().includes(query) || formatDateShort(c.departureDate).toLowerCase().includes(query)
+    || (c.businessId || '').toLowerCase().includes(query);
+  let cruises = allCruises.filter((c) => !query || matches(c));
+  let groups = allBackToBacks.filter((g) => g.cruises.length)
+    .filter((g) => !query || 'back to back'.includes(query) || (g.title || '').toLowerCase().includes(query) || g.cruises.some(matches));
   if (!showPastCruises) {
-    const todayStr = new Date().toISOString().slice(0, 10);
-    filtered = filtered.filter((c) => c.departureDate.slice(0, 10) >= todayStr);
+    cruises = cruises.filter((c) => c.departureDate.slice(0, 10) >= todayStr);
+    groups = groups.filter((g) => g.cruises[0].departureDate.slice(0, 10) >= todayStr);
   }
-  renderCruisesAttentionSummary(filtered);
-  // Like the Ports toggles: ticking several shows cruises missing ANY of them.
+  renderCruisesAttentionSummary(showPastCruises ? allCruises : allCruises.filter((c) => c.departureDate.slice(0, 10) >= todayStr));
+  // Ticking several shows cruises missing ANY of them; a back to back shows when one of its cruises does
   const activeFlags = [...document.querySelectorAll('[data-cruise-flag-filter]:checked')].map((el) => el.dataset.cruiseFlagFilter);
   if (activeFlags.length) {
-    filtered = filtered.filter((c) => {
-      const missing = cruiseMissingFields(c);
-      return activeFlags.some((key) => missing[key].length);
-    });
+    const flagged = (c) => { const m = cruiseMissingFields(c); return activeFlags.some((k) => m[k].length); };
+    cruises = cruises.filter(flagged);
+    groups = groups.filter((g) => g.cruises.some((l) => { const full = allCruises.find((x) => x.id === l.id); return full && flagged(full); }));
   }
-  renderCruiseTable(filtered);
+  const items = [...cruises, ...groups.map((g) => ({ kind: 'b2b', group: g, departureDate: g.cruises[0].departureDate }))]
+    .sort((a, b) => a.departureDate.localeCompare(b.departureDate));
+  renderCruiseTable(items);
+  // the Show menu's label, the little dot and the removable tags next to the search box
+  const n = activeFlags.length + (showPastCruises ? 1 : 0);
+  $('cruiseShowLabel').textContent = activeFlags.length ? `Missing: ${activeFlags.length} filter${activeFlags.length > 1 ? 's' : ''}` : (showPastCruises ? 'All, past too' : 'All cruises');
+  $('cruiseShowDot').hidden = !n;
+  $('cruiseFilterCount').hidden = !n; $('cruiseFilterCount').textContent = n;
+  $('cruiseFilterTags').innerHTML = activeFlags.map((k) => `<button type="button" class="ftag" data-untag="${k}" title="Remove this filter">Missing ${FLAG_NAMES[k].toLowerCase()} <span aria-hidden="true">✕</span></button>`).join('')
+    + (showPastCruises ? '<button type="button" class="ftag" data-untag="past" title="Remove this filter">Past cruises too <span aria-hidden="true">✕</span></button>' : '');
 }
 
-// Counts are for the cruises the search/past toggle currently shows,
-// before the flag toggles narrow it down further.
+// Counts next to each "Only cruises missing" choice, for the cruises the past toggle currently shows
 function renderCruisesAttentionSummary(cruises) {
   const all = cruises.map(cruiseMissingFields);
+  CRUISE_FLAGS.forEach((f) => { const el = document.querySelector(`[data-flag-count="${f.key}"]`); if (el) el.textContent = all.filter((m) => m[f.key].length).length; });
   const bits = CRUISE_FLAGS.map((f) => [all.filter((m) => m[f.key].length).length, f.label.replace('Missing ', '').toLowerCase()])
     .filter(([n]) => n > 0).map(([n, what]) => `${n} missing ${what}`);
   $('cruisesAttentionSummary').textContent = bits.length ? bits.join(' · ') : 'Everything looks complete.';
@@ -3483,6 +3846,17 @@ $('showPastCruisesInput').addEventListener('change', () => {
   showPastCruises = $('showPastCruisesInput').checked;
   applyCruiseSearch();
 });
+$('cruiseFilterTags').addEventListener('click', (e) => {
+  const tag = e.target.closest('[data-untag]'); if (!tag) return;
+  const box = tag.dataset.untag === 'past' ? $('showPastCruisesInput') : document.querySelector(`[data-cruise-flag-filter="${tag.dataset.untag}"]`);
+  box.checked = false; box.dispatchEvent(new Event('change'));
+});
+// "+ Add" menus: the split button on computers, the round button on phones
+document.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', () => {
+  closeDropdowns();
+  $(b.dataset.add === 'b2b' ? 'openAddBackToBack' : 'openAddCruise').click();
+}));
+$('cruiseFab').addEventListener('click', () => { const m = $('cruiseFabMenu'); m.hidden = !m.hidden; });
 
 // ---- Back to Backs (see schema.prisma's BackToBack model) ----
 let allBackToBacks = [];
@@ -3714,6 +4088,7 @@ async function loadBackToBacks() {
   const res = await apiFetch(`${API}/back-to-backs`);
   allBackToBacks = await res.json();
   applyBackToBackSearch();
+  applyCruiseSearch();   // back to backs are rows in the Cruises list
 }
 
 // Every cruise not already in the one being edited (they're shown in the
@@ -3811,7 +4186,7 @@ $('journeyHeroImageFile').addEventListener('change', async () => {
   const file = $('journeyHeroImageFile').files[0];
   if (!file) return;
   showBackToBackError(null);
-  const url = await uploadHeaderImage(file, $('journeyHeroImageStatus'), showBackToBackError);
+  const url = await uploadHeaderImage(file, $('journeyHeroImageStatus'), showBackToBackError, 'journeys');
   if (url) {
     journeyHeroImageUrl = url;
     renderJourneyHeroImagePreview();
@@ -3988,120 +4363,242 @@ $('deleteBackToBackBtn').addEventListener('click', async () => {
   }
 });
 
-// ---- Admin sub-nav (Cruises / Ports / ...) - one more section later is
-// just another button + panel + TAB_LOADERS entry. Re-fetching on every
-// switch (not just once at page load) matters here specifically: Ports are
-// created as a side effect of saving a cruise, so the Ports tab's data can
-// go stale the moment a cruise is saved without a page reload - refetch on
-// switch is what keeps it honest.
-const TAB_LOADERS = { cruises: loadCruises, ports: loadPorts, ships: loadShipsTab, backtoback: loadBackToBacks, waitlist: loadWaitlist, testimonials: loadTestimonials, comingsoon: loadComingSoon, blackfriday: loadBlackFriday, messages: loadMessages, stats: loadStats };
-
-// ---- Two-row menu (since 2026-11-12) ----
-// The group buttons (Trips, Promotions, Messages, Website, Statistics) show their own items in the row below;
-// an item shows its admin-tab-panel and runs its loader (TAB_LOADERS), passing the button so one panel can
-// serve several items (Messages: data-reason, Statistics: data-view).
-function showAdminTab(btn) {
-  document.querySelectorAll('.admin-subnav-btn').forEach((b) => b.classList.toggle('active', b === btn));
-  document.querySelectorAll('.admin-tab-panel').forEach((panel) => { panel.hidden = true; });
-  $(`tab-${btn.dataset.tab}`).hidden = false;
-  TAB_LOADERS[btn.dataset.tab]?.(btn);
+// ---- Menu + addresses (redesign 2026-12-12) ----
+// Navbar: Trips · Website · Other. Every screen has its own address, so Back/Forward and bookmarks work:
+//   #/trips/cruises  #/trips/ports  #/trips/ships  #/trips/cwait (cruise waitlist, design only)
+//   #/trips/land (design only)  #/trips/lwait (land trip waitlist)
+//   #/other/testimonials  #/other/waitlists (Coming Soon trips)  #/other/messages/<kind>[/<id>]
+//   #/other/stats/hear|travelers  #/other/blackfriday (not in the menu since the sale ended)
+// A screen's data is fetched again every time you switch to it: Ports are created as a side effect of saving
+// a cruise, so refetch-on-switch is what keeps every list honest without a page reload.
+const CHEV_SVG = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const TRIP_GROUPS = {
+  cruise: { label: 'Cruises', home: 'cruises', tabs: [['cruises', 'Cruises'], ['ports', 'Ports'], ['ships', 'Ships'], ['cwait', 'Waitlist']] },
+  land: { label: 'Land Trips', home: 'land', tabs: [['land', 'Land Trips'], ['lwait', 'Waitlist']] },
+};
+const OTHER_PAGES = [['testimonials', 'Testimonials', '#/other/testimonials'], ['waitlists', 'Waitlists', '#/other/waitlists'],
+  ['messages', 'Messages', '#/other/messages'], ['stats', 'Statistics', '#/other/stats/hear']];
+const ROUTE_PANELS = {
+  'trips/cruises': ['cruises', () => { loadCruises(); loadBackToBacks(); }],
+  'trips/ports': ['ports', () => loadPorts()],
+  'trips/ships': ['ships', () => loadShipsTab()],
+  'trips/cwait': ['cwait', null],
+  'trips/land': ['land', () => renderLandTrips()],
+  'trips/lwait': ['waitlist', () => loadWaitlist()],
+  'other/testimonials': ['testimonials', () => loadTestimonials()],
+  'other/waitlists': ['comingsoon', () => loadComingSoon()],
+  'other/messages': ['messages', (r) => loadMessages(r)],
+  'other/stats': ['stats', (r) => loadStats({ dataset: { view: r.sub === 'travelers' ? 'travelers' : 'hear' } })],
+  'other/blackfriday': ['blackfriday', () => loadBlackFriday()],
+};
+function parseRoute() {
+  const p = (location.hash || '').replace(/^#\/?/, '').split('/').map((x) => decodeURIComponent(x || ''));
+  const key = `${p[0]}/${p[1]}`;
+  if (!ROUTE_PANELS[key]) return { key: 'trips/cruises', top: 'trips', page: 'cruises' };
+  return { key, top: p[0], page: p[1], sub: p[2] || '', id: p[3] || '' };
 }
-function showAdminGroup(group) {
-  document.querySelectorAll('.admin-group-btn').forEach((b) => b.classList.toggle('active', b.dataset.group === group));
-  const items = [...document.querySelectorAll('.admin-subnav-btn')];
-  items.forEach((b) => { b.hidden = b.dataset.group !== group; });
-  showAdminTab(items.find((b) => b.dataset.group === group));
+let currentRoute = null;
+// initial: the screens loadDashboard() already fetched aren't fetched twice
+function applyRoute(initial) {
+  const r = parseRoute(), prev = currentRoute;
+  currentRoute = r;
+  const [panel, loader] = ROUTE_PANELS[r.key];
+  document.querySelectorAll('.admin-tab-panel').forEach((el) => { el.hidden = el.id !== `tab-${panel}`; });
+  renderAdminNav(r);
+  closeDropdowns();
+  // opening/closing one message only redraws the inbox; the list itself stays
+  if (prev && prev.key === r.key && r.key === 'other/messages' && prev.sub === r.sub) { msgOpenId = r.id; renderMessages(); return; }
+  if (prev && prev.key === r.key && prev.sub === r.sub) return;
+  if (!initial || !['cruises', 'ports', 'ships'].includes(panel)) loader?.(r);
+  if (!prev || prev.key !== r.key) window.scrollTo(0, 0);
 }
-document.querySelectorAll('.admin-group-btn').forEach((b) => b.addEventListener('click', () => showAdminGroup(b.dataset.group)));
-document.querySelectorAll('.admin-subnav-btn').forEach((b) => b.addEventListener('click', () => showAdminTab(b)));
+window.addEventListener('hashchange', () => { if (!$('dashboardRoot').hidden) applyRoute(false); });
 
-// ---- Messages (contact form) ----
+function renderAdminNav(r = currentRoute || parseRoute()) {
+  document.querySelectorAll('#gnLinks [data-top]').forEach((a) => a.classList.toggle('active', a.dataset.top === r.top));
+  const open = msgRows.filter((m) => !m.handled).length;
+  let html;
+  if (r.top === 'trips') {
+    const group = TRIP_GROUPS.land.tabs.some(([k]) => k === r.page) ? 'land' : 'cruise';
+    const told = (k) => (k === 'lwait' && waitlistRows.length ? waitlistRows.filter((w) => !w.notified).length : 0);
+    html = `<div class="tripnav"><h1 class="ttitle" role="tablist">${Object.entries(TRIP_GROUPS).map(([k, g]) =>
+      `<a href="#/trips/${g.home}" class="${group === k ? 'on' : ''}" role="tab" aria-selected="${group === k}">${g.label}</a>`).join('')}</h1>
+      <nav class="subtabs">${TRIP_GROUPS[group].tabs.map(([k, l]) => `<a href="#/trips/${k}" class="${r.page === k ? 'on' : ''}">${l}${told(k) ? `<span class="sc" title="Not told yet">${told(k)}</span>` : ''}</a>`).join('')}</nav></div>`;
+    document.title = `${TRIP_GROUPS[group].tabs.find(([k]) => k === r.page)?.[1] || 'Trips'} · Admin`;
+  } else {
+    const tabs = r.page === 'stats' ? `<nav class="subtabs">${[['hear', 'How Did You Hear About Us'], ['travelers', 'Who\'s Traveling']].map(([k, l]) =>
+      `<a href="#/other/stats/${k}" class="${(r.sub || 'hear') === k ? 'on' : ''}">${l}</a>`).join('')}</nav>` : '';
+    const cur = r.page === 'blackfriday' ? '' : r.page;
+    html = `<div class="tripnav othernav ${tabs ? '' : 'notabs'}"><h1 class="ttitle" role="tablist">${OTHER_PAGES.map(([k, l, h]) =>
+      `<a href="${h}" class="${cur === k ? 'on' : ''}" role="tab" aria-selected="${cur === k}">${l}${k === 'messages' && open ? `<span class="tcount">${open}</span>` : ''}</a>`).join('')}</h1>${tabs}
+      ${r.page === 'blackfriday' ? '<p class="admin-hint list-sum" style="margin:6px 0 0;"><b>Black Friday</b> (the sale ended Dec 1, so it\'s not in the menu any more)</p>' : ''}</div>`;
+    document.title = `${r.page === 'blackfriday' ? 'Black Friday' : (OTHER_PAGES.find(([k]) => k === r.page)?.[1] || 'Other')} · Admin`;
+  }
+  $('adminNavArea').innerHTML = html;
+}
+
+// ---- Small shared bits: dropdown menus, the phone Filters button, copy + toast ----
+function closeDropdowns(except) {
+  document.querySelectorAll('.ddmenu:not([hidden])').forEach((m) => { if (m !== except) { m.hidden = true; m.parentElement.querySelector('[data-dd]')?.setAttribute('aria-expanded', 'false'); } });
+  if (except !== $('cruiseFabMenu')) $('cruiseFabMenu').hidden = true;
+}
+document.addEventListener('click', (e) => {
+  const ddBtn = e.target.closest('[data-dd]');
+  if (ddBtn) {
+    const menu = ddBtn.parentElement.querySelector('.ddmenu');
+    const show = menu.hidden;
+    closeDropdowns(menu);
+    menu.hidden = !show; ddBtn.setAttribute('aria-expanded', String(show));
+    return;
+  }
+  const ft = e.target.closest('[data-ftoggle]');
+  if (ft) {
+    const box = ft.closest('.toolbar').querySelector('.filters');
+    box.classList.toggle('open'); ft.classList.toggle('on', box.classList.contains('open'));
+    ft.setAttribute('aria-expanded', String(box.classList.contains('open')));
+    return;
+  }
+  if (e.target.closest('[data-not-yet]')) { adminToast('Not connected yet: land trips are still edited in their own page files.'); return; }
+  const copy = e.target.closest('[data-copy]');
+  if (copy) { e.preventDefault(); e.stopPropagation(); copyText(copy.dataset.copy, `${copy.dataset.copyWhat || 'Copied'} copied`); copy.classList.add('done'); setTimeout(() => copy.classList.remove('done'), 1200); return; }
+  // a click inside an open menu's checkboxes keeps it open; anything else closes it
+  if (!e.target.closest('.ddmenu .dd-tog') && !e.target.closest('#cruiseFab')) closeDropdowns();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDropdowns(); });
+function adminToast(msg) {
+  document.querySelectorAll('.toast').forEach((t) => t.remove());
+  const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
+}
+function copyText(text, msg) {
+  const done = () => adminToast(msg);
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => fallback());
+  else fallback();
+  function fallback() { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { /* ignore */ } ta.remove(); }
+}
+const COPY_SVG = '<svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+const copyChip = (value, what = 'Email') => `<button type="button" class="copyem" data-copy="${escapeHtml(value)}" data-copy-what="${what}" title="Click to copy">${escapeHtml(value)}${COPY_SVG}</button>`;
+
+// ---- Land Trips list: DESIGN ONLY for now (user 2026-12-12). Names from js/trips.js; Edit Page isn't connected. ----
+function renderLandTrips() {
+  const q = $('landSearchInput').value.trim().toLowerCase();
+  const trips = ((window.WSJ && WSJ.LAND_TRIPS) || []).map((t) => t.title.replace(/^\d+-day Worldschooling /, ''))
+    .sort((a, b) => a.localeCompare(b)).filter((n) => !q || n.toLowerCase().includes(q));
+  $('landTripList').innerHTML = trips.map((n) => `<div class="ltrow"><span class="ltn">${escapeHtml(n)}</span><button type="button" class="btn btn-outline btn-sm" data-not-yet>Edit Page</button></div>`).join('')
+    || '<div class="empty">No land trips match.</div>';
+}
+$('landSearchInput').addEventListener('input', renderLandTrips);
+
+// ---- Messages (contact form): a 3-pane inbox ----
 // Saved by js/contact-form.js on the website server once the email has gone out. "Handled" is just a tick
 // for the team; deleting is permanent.
 const MESSAGE_KINDS = {
-  partner: { title: 'Collaborations', intro: 'Partnership messages from the website\'s "Send A Message" form. Each one was also emailed to collaborations@everyavenue.com.' },
-  jobs: { title: 'Jobs', intro: '"Work With Us" messages from the website\'s "Send A Message" form. Each one was also emailed to jobs@everyavenue.com.' },
-  press: { title: 'Press', intro: 'Press & media requests from the website\'s "Send A Message" form. Each one was also emailed to press@everyavenue.com.' },
-  general: { title: 'General Questions', intro: 'General questions from the website\'s "Send A Message" form. Each one was also emailed to booking@everyavenue.com.' },
+  partner: { title: 'Collaborations', inbox: 'collaborations@everyavenue.com' },
+  jobs: { title: 'Jobs', inbox: 'jobs@everyavenue.com' },
+  press: { title: 'Press', inbox: 'press@everyavenue.com' },
+  general: { title: 'General Questions', inbox: 'booking@everyavenue.com' },
 };
-let msgRows = [], msgReason = 'partner';
-async function loadMessages(btn) {
-  msgReason = (btn && btn.dataset.reason) || msgReason;
-  const kind = MESSAGE_KINDS[msgReason];
-  $('msgTitle').textContent = kind.title;
-  $('msgIntro').textContent = kind.intro;
-  $('msgBody').innerHTML = '<tr><td colspan="5" style="color:var(--muted);">Loading...</td></tr>';
+let msgRows = [], msgReason = 'partner', msgOpenId = '';
+async function loadMessages(r) {
+  msgReason = MESSAGE_KINDS[r && r.sub] ? r.sub : msgReason;
+  msgOpenId = (r && r.id) || '';
+  $('msgBody').innerHTML = '<div class="empty">Loading...</div>';
+  $('msgEmpty').style.display = 'none';
   try {
     const res = await apiFetch(`${SITE_API}/messages`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     msgRows = await res.json();
   } catch (err) {
     if (err.message === 'Unauthorized') return;
-    $('msgEmpty').style.display = 'none'; $('msgTable').style.display = '';
-    $('msgBody').innerHTML = `<tr><td colspan="5" style="color:#c14a2f;">Couldn't load the messages (${escapeHtml(err.message)}).</td></tr>`;
+    $('msgBody').innerHTML = `<div class="empty" style="color:#c14a2f;">Couldn't load the messages (${escapeHtml(err.message)}).</div>`;
     return;
   }
   updateMessageBadges();
   renderMessages();
 }
-// unhandled messages: a red number on "Messages" and on each kind
+// unhandled messages: a red number on "Other", on "Messages" and on each kind
 function updateMessageBadges() {
-  const open = msgRows.filter((m) => !m.handled);
-  $('msgBadge').textContent = open.length; $('msgBadge').hidden = !open.length;
-  document.querySelectorAll('.admin-subnav-btn[data-reason]').forEach((b) => {
-    const n = open.filter((m) => m.reason === b.dataset.reason).length;
-    b.textContent = MESSAGE_KINDS[b.dataset.reason].title + (n ? ` (${n})` : '');
-  });
+  const open = msgRows.filter((m) => !m.handled).length;
+  $('msgBadge').textContent = open; $('msgBadge').hidden = !open;
+  if (currentRoute && currentRoute.top === 'other') renderAdminNav();
 }
 async function refreshMessageBadge() {
   try { const res = await apiFetch(`${SITE_API}/messages`); if (res.ok) { msgRows = await res.json(); updateMessageBadges(); } } catch (e) { /* not important */ }
 }
 function visibleMessages() {
   const q = $('msgSearch').value.trim().toLowerCase(), hide = $('msgHideHandled').checked;
-  return msgRows.filter((m) => m.reason === msgReason && (!hide || !m.handled)
-    && (!q || [m.name, m.email, m.message].some((v) => String(v || '').toLowerCase().includes(q))));
+  return msgRows.filter((m) => m.reason === msgReason && (!hide || !m.handled || m.id === msgOpenId)
+    && (!q || [m.name, m.email, m.message].some((v) => String(v || '').toLowerCase().includes(q))))
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+}
+function msgWhen(iso) {
+  const d = new Date(iso), days = Math.floor((Date.now() - d) / 864e5);
+  if (days < 1 && new Date().toDateString() === d.toDateString()) return 'Today';
+  if (days < 2) return 'Yesterday';
+  if (days < 7) return `${days} days ago`;
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
 }
 function renderMessages() {
+  const kind = MESSAGE_KINDS[msgReason];
+  $('msgCats').innerHTML = Object.entries(MESSAGE_KINDS).map(([k, v]) => {
+    const n = msgRows.filter((m) => m.reason === k && !m.handled).length;
+    return `<a href="#/other/messages/${k}" class="${k === msgReason ? 'on' : ''}">${v.title}${n ? `<span class="mn">${n}</span>` : ''}</a>`;
+  }).join('');
   const all = msgRows.filter((m) => m.reason === msgReason), rows = visibleMessages();
+  $('msgTitle').textContent = kind.title;
+  const waiting = all.filter((m) => !m.handled).length;
+  $('msgCount').textContent = all.length ? (waiting ? `${waiting} to answer` : 'All handled') : '';
   $('msgEmpty').style.display = all.length ? 'none' : '';
-  $('msgTable').style.display = all.length ? '' : 'none';
-  $('msgCount').textContent = all.length ? `Showing ${rows.length} of ${all.length} · ${all.filter((m) => !m.handled).length} not handled yet` : '';
-  const fmt = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  $('msgBody').innerHTML = rows.length ? rows.map((m) => `
-    <tr class="${m.handled ? 'msg-handled' : ''}">
-      <td style="white-space:nowrap;vertical-align:top;">${fmt(m.createdAt)}</td>
-      <td style="vertical-align:top;"><strong>${escapeHtml(m.name)}</strong><br><a href="mailto:${escapeHtml(m.email)}">${escapeHtml(m.email)}</a></td>
-      <td style="vertical-align:top;"><div class="msg-text" title="Click to show it all">${escapeHtml(m.message)}</div></td>
-      <td style="vertical-align:top;"><label class="attention-toggle"><input type="checkbox" data-msg-handled="${escapeHtml(m.id)}" ${m.handled ? 'checked' : ''}> ${m.handled ? 'Yes' : 'No'}</label></td>
-      <td style="text-align:right;vertical-align:top;"><button type="button" class="btn-text-danger" data-msg-delete="${escapeHtml(m.id)}">Delete</button></td>
-    </tr>`).join('') : '<tr><td colspan="5" style="color:var(--muted);">No messages match.</td></tr>';
+  $('msgBody').innerHTML = all.length ? (rows.length ? rows.map((m) => `
+    <a class="ib-it ${m.id === msgOpenId ? 'on' : ''} ${m.handled ? 'done' : ''}" href="#/other/messages/${msgReason}/${encodeURIComponent(m.id)}">
+      <div class="r1"><b>${escapeHtml(m.name)}</b><span>${msgWhen(m.createdAt)}</span></div>
+      <div class="r3">${escapeHtml(m.message)}</div>
+      ${m.handled ? '<span class="pill paid sm">Handled</span>' : ''}
+    </a>`).join('') : `<div class="empty">${$('msgHideHandled').checked && !$('msgSearch').value.trim() ? 'Nothing waiting here.' : 'No messages match.'}</div>`) : '';
+  const m = msgRows.find((x) => x.id === msgOpenId && x.reason === msgReason);
+  $('msgInbox').classList.toggle('reading', !!m);
+  $('msgRead').innerHTML = m ? `
+    <a class="crumb m-only" href="#/other/messages/${msgReason}">← ${kind.title}</a>
+    <h2>${escapeHtml(m.name)}</h2>
+    <div class="from">${copyChip(m.email)} <span class="muted">· ${new Date(m.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span></div>
+    <div class="rbody">${escapeHtml(m.message)}</div>
+    <div class="ract">
+      <a class="btn btn-primary" href="mailto:${escapeHtml(m.email)}?subject=${encodeURIComponent('Re: your message to Worldschooling Journeys')}">Reply by email</a>
+      <button type="button" class="swb ${m.handled ? 'on' : ''}" role="switch" aria-checked="${!!m.handled}" data-msg-handled="${escapeHtml(m.id)}"><i></i><span>Handled</span></button>
+      <div class="grow"></div>
+      <button type="button" class="linkdanger sm" data-msg-delete="${escapeHtml(m.id)}">Delete</button>
+    </div>
+    <p class="help">A copy of this message was also emailed to ${kind.inbox}${m.page ? `. Sent from ${escapeHtml(m.page)}` : ''}.</p>`
+    : `<div class="ib-empty"><span aria-hidden="true">&#9993;</span><p>${all.length ? 'Pick a message to read it.' : 'No messages here yet.'}</p></div>`;
 }
 $('msgSearch').addEventListener('input', renderMessages);
 $('msgHideHandled').addEventListener('change', renderMessages);
-$('msgBody').addEventListener('click', async (e) => {
-  const text = e.target.closest('.msg-text');
-  if (text) { text.classList.toggle('open'); return; }
+$('msgInbox').addEventListener('click', async (e) => {
   const del = e.target.closest('button[data-msg-delete]');
-  if (!del) return;
-  const m = msgRows.find((x) => x.id === del.dataset.msgDelete); if (!m) return;
-  if (!confirm(`Delete the message from ${m.name} (${m.email})? This cannot be undone.`)) return;
-  del.disabled = true;
-  try {
-    const res = await apiFetch(`${SITE_API}/messages/${encodeURIComponent(m.id)}`, { method: 'DELETE' });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    msgRows = msgRows.filter((x) => x.id !== m.id); updateMessageBadges(); renderMessages();
-  } catch (err) { del.disabled = false; if (err.message !== 'Unauthorized') alert(`Couldn't delete it (${err.message}).`); }
-});
-$('msgBody').addEventListener('change', async (e) => {
-  const box = e.target.closest('input[data-msg-handled]'); if (!box) return;
-  const m = msgRows.find((x) => x.id === box.dataset.msgHandled); if (!m) return;
-  box.disabled = true;
-  try {
-    const res = await apiFetch(`${SITE_API}/messages/${encodeURIComponent(m.id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ handled: box.checked }) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    m.handled = box.checked;
-  } catch (err) { box.checked = m.handled; if (err.message !== 'Unauthorized') alert(`Couldn't save it (${err.message}).`); }
-  updateMessageBadges(); renderMessages();
+  if (del) {
+    const m = msgRows.find((x) => x.id === del.dataset.msgDelete); if (!m) return;
+    if (!confirm(`Delete the message from ${m.name} (${m.email})? This cannot be undone.`)) return;
+    del.disabled = true;
+    try {
+      const res = await apiFetch(`${SITE_API}/messages/${encodeURIComponent(m.id)}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      msgRows = msgRows.filter((x) => x.id !== m.id); updateMessageBadges();
+      location.hash = `#/other/messages/${msgReason}`;
+      renderMessages();
+    } catch (err) { del.disabled = false; if (err.message !== 'Unauthorized') alert(`Couldn't delete it (${err.message}).`); }
+    return;
+  }
+  const box = e.target.closest('button[data-msg-handled]');
+  if (box) {
+    const m = msgRows.find((x) => x.id === box.dataset.msgHandled); if (!m) return;
+    box.disabled = true;
+    try {
+      const res = await apiFetch(`${SITE_API}/messages/${encodeURIComponent(m.id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ handled: !m.handled }) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      m.handled = !m.handled;
+    } catch (err) { if (err.message !== 'Unauthorized') alert(`Couldn't save it (${err.message}).`); }
+    updateMessageBadges(); renderMessages();
+  }
 });
 $('msgCsvBtn').addEventListener('click', () => {
   const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
@@ -4223,7 +4720,7 @@ function renderStats() {
 let waitlistRows = [];
 async function loadWaitlist() {
   const body = $('waitlistTableBody');
-  body.innerHTML = '<tr><td colspan="6" style="color:var(--muted);">Loading…</td></tr>';
+  body.innerHTML = '<tr><td colspan="6" class="muted">Loading…</td></tr>';
   try {
     // Coming Soon sign-ups (tripSlug "idea-<slug>") show under their trip in Website -> Coming Soon Trips instead; only
     // those of a deleted Coming Soon trip are listed here (if the trip list can't be read, all of them are left out)
@@ -4258,14 +4755,15 @@ function renderWaitlist() {
   $('waitlistEmptyState').style.display = waitlistRows.length ? 'none' : '';
   $('waitlistTable').style.display = waitlistRows.length ? '' : 'none';
   const fmt = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  if (currentRoute) renderAdminNav();   // the number of people not told yet, next to Waitlist
   $('waitlistTableBody').innerHTML = rows.length ? rows.map((r) => `
     <tr>
-      <td>${fmt(r.createdAt)}</td>
-      <td><a href="/land-trips/${encodeURIComponent(r.tripSlug)}.html" target="_blank" rel="noopener">${escapeHtml(r.tripName)}</a></td>
-      <td>${escapeHtml(r.detail) || '—'}</td>
-      <td>${escapeHtml(r.fullName)}</td>
-      <td><a href="mailto:${escapeHtml(r.email)}">${escapeHtml(r.email)}</a></td>
-      <td><label class="attention-toggle"><input type="checkbox" data-waitlist-id="${escapeHtml(r.id)}" ${r.notified ? 'checked' : ''}> ${r.notified ? 'Yes' : 'No'}</label></td>
+      <td class="muted nw" data-l="Signed up">${fmt(r.createdAt)}</td>
+      <td data-l="Trip"><a href="/land-trips/${encodeURIComponent(r.tripSlug)}.html" target="_blank" rel="noopener">${escapeHtml(r.tripName)}</a></td>
+      <td data-l="Departure">${escapeHtml(r.detail) || '—'}</td>
+      <td data-l="Name"><b>${escapeHtml(r.fullName)}</b></td>
+      <td class="em" data-l="Email">${copyChip(r.email)}</td>
+      <td class="num" data-l="Told"><label class="swb${r.notified ? ' on' : ''}" title="${r.notified ? 'Told (click to undo)' : 'Switch on once you\'ve let them know'}"><input type="checkbox" data-waitlist-id="${escapeHtml(r.id)}" ${r.notified ? 'checked' : ''}><i></i></label></td>
     </tr>`).join('') : '<tr><td colspan="6" style="color:var(--muted);">No signups match.</td></tr>';
 }
 ['waitlistTripFilter', 'waitlistHideNotified'].forEach((id) => $(id).addEventListener('change', renderWaitlist));
@@ -4481,7 +4979,7 @@ $('testimonialTypePicker').innerHTML = Object.entries(TESTIMONIAL_TYPES).map(([v
 
 async function loadTestimonials() {
   const body = $('testimonialTableBody');
-  body.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">Loading...</td></tr>';
+  body.innerHTML = '<div class="empty">Loading...</div>';
   try {
     const res = await apiFetch(`${SITE_API}/testimonials`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -4489,8 +4987,7 @@ async function loadTestimonials() {
   } catch (err) {
     if (err.message === 'Unauthorized') return;
     $('testimonialEmptyState').style.display = 'none';
-    $('testimonialTable').style.display = '';
-    body.innerHTML = `<tr><td colspan="5" style="color:#c14a2f;">Couldn't load the testimonials (${escapeHtml(err.message)}).</td></tr>`;
+    body.innerHTML = `<div class="empty" style="color:#c14a2f;">Couldn't load the testimonials (${escapeHtml(err.message)}).</div>`;
     return;
   }
   const filter = $('testimonialTypeFilter'), keep = filter.value;
@@ -4505,17 +5002,18 @@ function renderTestimonials() {
   const rows = testimonialRows.filter((r) => (!type || r.category === type) && (!featuredOnly || r.featured) && (!carouselOnly || r.carousel)
     && (!q || `${r.name}\n${r.shortVersion}\n${r.fullText}`.toLowerCase().includes(q)));
   $('testimonialEmptyState').style.display = testimonialRows.length ? 'none' : '';
-  $('testimonialTable').style.display = testimonialRows.length ? '' : 'none';
-  $('testimonialCount').textContent = testimonialRows.length ? `Showing ${rows.length} of ${testimonialRows.length} · ${testimonialRows.filter((r) => r.featured).length} featured · ${testimonialRows.filter((r) => r.carousel).length} in carousel` : '';
-  const snip = (text) => text ? `<div class="t-snip">${escapeHtml(text)}</div>` : '<span class="t-none">None yet</span>';
-  $('testimonialTableBody').innerHTML = rows.length ? rows.map((r) => `
-    <tr data-testimonial-id="${escapeHtml(r.id)}">
-      <td class="t-name-cell"><button type="button" class="t-star${r.featured ? ' on' : ''}" data-star-id="${escapeHtml(r.id)}" title="${r.featured ? 'Featured (click to unmark)' : 'Mark as Featured'}" aria-label="${r.featured ? 'Featured, click to unmark' : 'Mark as Featured'}" aria-pressed="${r.featured ? 'true' : 'false'}">${r.featured ? '&#9733;' : '&#9734;'}</button><strong>${escapeHtml(r.name)}</strong></td>
-      <td>${testimonialTypePill(r.category)}</td>
-      <td>${snip(r.shortVersion)}</td>
-      <td>${snip(r.fullText)}</td>
-      <td><button type="button" class="t-car${r.carousel ? ' on' : ''}" data-carousel-id="${escapeHtml(r.id)}" aria-pressed="${r.carousel ? 'true' : 'false'}" title="${r.carousel ? 'Shown in the carousel (click to take it out)' : 'Click to show it in the carousel'}">${r.carousel ? 'In carousel' : 'Off'}</button></td>
-    </tr>`).join('') : '<tr><td colspan="5" style="color:var(--muted);">No testimonials match.</td></tr>';
+  // how many of each type are switched on for the carousels (they show 10 at most)
+  const inCar = (k) => testimonialRows.filter((r) => r.category === k && r.carousel).length;
+  $('testimonialCount').innerHTML = testimonialRows.length ? `<span>Showing <b>${rows.length}</b> of ${testimonialRows.length} · <b>${testimonialRows.filter((r) => r.featured).length}</b> featured</span>`
+    + Object.entries(TESTIMONIAL_TYPES).map(([k, l]) => `<span class="${inCar(k) > 10 ? 'over' : ''}"><b>${inCar(k)}</b>/10 ${escapeHtml(l)} in carousel</span>`).join('') : '';
+  const sorted = [...rows].sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
+  $('testimonialTableBody').innerHTML = testimonialRows.length ? (sorted.length ? sorted.map((r) => `
+    <article class="admin-card tcard${r.featured ? ' feat' : ''}" data-testimonial-id="${escapeHtml(r.id)}">
+      <header><button type="button" class="t-star${r.featured ? ' on' : ''}" data-star-id="${escapeHtml(r.id)}" title="${r.featured ? 'Featured (click to unmark)' : 'Mark as Featured'}" aria-label="${r.featured ? 'Featured, click to unmark' : 'Mark as Featured'}" aria-pressed="${r.featured ? 'true' : 'false'}">${r.featured ? '&#9733;' : '&#9734;'}</button><b>${escapeHtml(r.name)}</b>${testimonialTypePill(r.category)}</header>
+      ${r.shortVersion ? `<p class="short">“${escapeHtml(r.shortVersion)}”</p>` : '<p class="short none">No short version yet</p>'}
+      ${r.fullText ? `<p class="full">${escapeHtml(r.fullText)}</p>` : ''}
+      <footer><button type="button" class="swb${r.carousel ? ' on' : ''}" role="switch" data-carousel-id="${escapeHtml(r.id)}" aria-checked="${r.carousel ? 'true' : 'false'}" title="${r.carousel ? 'Shown in the carousel (click to take it out)' : 'Click to show it in the carousel'}"><i></i><span>Carousel</span></button><span class="linkbtn">Edit</span></footer>
+    </article>`).join('') : '<div class="empty">No testimonials match.</div>') : '';
 }
 $('testimonialTypeFilter').addEventListener('change', renderTestimonials);
 $('testimonialFeaturedOnly').addEventListener('change', renderTestimonials);
@@ -4562,7 +5060,7 @@ $('testimonialTableBody').addEventListener('click', async (e) => {
     renderTestimonials();
     return;
   }
-  const tr = e.target.closest('tr[data-testimonial-id]'); if (!tr) return;
+  const tr = e.target.closest('[data-testimonial-id]'); if (!tr) return;
   const row = testimonialRows.find((r) => r.id === tr.dataset.testimonialId);
   if (row) openTestimonialModal(row);
 });
@@ -4627,7 +5125,7 @@ const csSignupsOf = (t) => csSignups.filter((r) => r.tripSlug === `idea-${t.slug
 const csLink = (t) => `${location.origin}/coming-soon/${t.slug}`;
 async function loadComingSoon() {
   const body = $('comingSoonTableBody');
-  body.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">Loading...</td></tr>';
+  body.innerHTML = '<div class="empty">Loading...</div>';
   try {
     const [tr, sr] = await Promise.all([apiFetch(`${SITE_API}/coming-soon?all=1`), apiFetch(`${API}/trip-waitlist`)]);
     if (!tr.ok) throw new Error(`trips: HTTP ${tr.status}`);
@@ -4636,7 +5134,7 @@ async function loadComingSoon() {
     csSignups = (await sr.json()).filter((r) => String(r.tripSlug).startsWith('idea-'));
   } catch (err) {
     if (err.message === 'Unauthorized') return;
-    body.innerHTML = `<tr><td colspan="5" style="color:#c14a2f;">Couldn't load the Coming Soon trips (${escapeHtml(err.message)}).</td></tr>`;
+    body.innerHTML = `<div class="empty" style="color:#c14a2f;">Couldn't load the Coming Soon trips (${escapeHtml(err.message)}).</div>`;
     return;
   }
   renderComingSoon();
@@ -4647,18 +5145,19 @@ function renderComingSoon() {
   // sign-ups of deleted trips aren't counted here: they're listed in Trips → Waitlist
   const known = new Set(csTrips.map((t) => `idea-${t.slug}`));
   const listedSignups = csSignups.filter((r) => known.has(r.tripSlug)).length;
-  $('comingSoonCount').textContent = `${csTrips.filter((t) => t.show).length} of ${csTrips.length} in the carousel · ${listedSignups} sign-up${listedSignups === 1 ? '' : 's'}`;
+  $('comingSoonCount').innerHTML = `<b>${csTrips.filter((t) => t.show).length}</b> of ${csTrips.length} in the carousel · <b>${listedSignups}</b> sign-up${listedSignups === 1 ? '' : 's'}`;
   $('comingSoonTableBody').innerHTML = rows.length ? rows.map((t) => {
     const n = csSignupsOf(t).length;
     return `
-    <tr data-cs-id="${escapeHtml(t.id)}" class="${t.show ? '' : 'cs-off'}">
-      <td>${t.photo ? `<img class="cs-admin-thumb" src="${escapeHtml(t.photo)}" alt="" loading="lazy">` : '<div class="cs-admin-nothumb">No photo</div>'}</td>
-      <td><strong>${escapeHtml(t.name)}</strong></td>
-      <td><span class="cs-admin-count">${n}</span></td>
-      <td><a class="cs-admin-link" href="${escapeHtml(csLink(t))}" target="_blank" rel="noopener">${escapeHtml(csLink(t).replace(/^https?:\/\//, ''))}</a></td>
-      <td><button type="button" class="t-car${t.show ? ' on' : ''}" data-cs-show="${escapeHtml(t.id)}" aria-pressed="${t.show ? 'true' : 'false'}" title="${t.show ? 'Shown in the carousel (click to take it out)' : 'Click to show it in the carousel'}">${t.show ? 'In carousel' : 'Off'}</button></td>
-    </tr>`;
-  }).join('') : '<tr><td colspan="5" style="color:var(--muted);">No trips match.</td></tr>';
+    <article class="admin-card kcard${t.show ? '' : ' off'}" data-cs-id="${escapeHtml(t.id)}">
+      <div class="kimg">${t.photo ? `<img src="${escapeHtml(t.photo)}" alt="" loading="lazy">` : '<span class="knophoto">No photo yet</span>'}<span class="ksign"><b>${n}</b> sign-up${n === 1 ? '' : 's'}</span></div>
+      <div class="kb">
+        <span class="kn">${escapeHtml(t.name)}</span>
+        <a class="ku" href="${escapeHtml(csLink(t))}" target="_blank" rel="noopener">${escapeHtml(csLink(t).replace(/^https?:\/\//, ''))}</a>
+        <div class="kf"><button type="button" class="swb${t.show ? ' on' : ''}" role="switch" data-cs-show="${escapeHtml(t.id)}" aria-checked="${t.show ? 'true' : 'false'}" title="${t.show ? 'Shown in the carousel (click to take it out)' : 'Click to show it in the carousel'}"><i></i><span>${t.show ? 'In carousel' : 'Hidden'}</span></button><span class="linkbtn">Sign-ups ›</span></div>
+      </div>
+    </article>`;
+  }).join('') : '<div class="empty">No trips match.</div>';
 }
 $('comingSoonShownOnly').addEventListener('change', renderComingSoon);
 
@@ -4680,7 +5179,7 @@ $('comingSoonTableBody').addEventListener('click', async (e) => {
     return;
   }
   if (e.target.closest('a')) return;   // the page link opens the page, not the edit window
-  const tr = e.target.closest('tr[data-cs-id]'); if (!tr) return;
+  const tr = e.target.closest('[data-cs-id]'); if (!tr) return;
   const t = csTrips.find((r) => r.id === tr.dataset.csId);
   if (t) openComingSoonModal(t);
 });
@@ -4939,12 +5438,13 @@ function renderPortTable(ports) {
 
   tbody.innerHTML = ports.map((port) => `
       <tr data-row-open="${port.id}">
-        <td class="dest-cell">${escapeHtml(port.name)}</td>
-        <td>${escapeHtml(port.country) || '—'}</td>
-        <td>${port.cruiseCount}</td>
-        <td>
-          ${port.missingImage ? '<span class="attention-badge">No Image</span>' : ''}
-          ${port.missingFlightPrices ? '<span class="attention-badge">No Flight Prices</span>' : ''}
+        <td class="dest-cell" data-l="Port">${port.heroImageUrl ? `<img class="pthumb" src="${escapeHtml(pictureUrl(port.heroImageUrl))}" alt="" loading="lazy">` : '<span class="pthumb none"></span>'}${escapeHtml(port.name)}</td>
+        <td data-l="Country">${escapeHtml(port.country) || '<span class="muted">—</span>'}</td>
+        <td class="num" data-l="Cruises"><b>${port.cruiseCount}</b></td>
+        <td data-l="Missing">
+          ${port.missingImage ? '<span class="pill warn">No picture</span>' : ''}
+          ${port.missingFlightPrices ? '<span class="pill req">No flight prices</span>' : ''}
+          ${!port.missingImage && !port.missingFlightPrices ? '<span class="okc">✓</span>' : ''}
         </td>
         <td>
           <div class="row-actions">
@@ -5074,9 +5574,7 @@ $('portModalCloseBtn').addEventListener('click', () => $('portModal').close());
 
 $('addPortImageBtn').addEventListener('click', () => $('portHeroImageInput').click());
 
-// Reuses the same upload endpoint the cruise header image uses - it just
-// validates/stores an image and hands back a URL, with no cruise-specific
-// logic, so there's nothing to duplicate for a second entity type.
+// Same picture upload as the cruise header (uploadPicture: the website's own server, folder "ports").
 $('portHeroImageInput').addEventListener('change', async () => {
   const file = $('portHeroImageInput').files[0];
   if (!file) return;
@@ -5085,9 +5583,7 @@ $('portHeroImageInput').addEventListener('change', async () => {
   $('portHeroImageStatus').className = 'admin-hint';
 
   try {
-    const formData = new FormData();
-    formData.append('image', file);
-    const res = await apiFetch(`${API}/uploads/cruise-hero-image`, { method: 'POST', body: formData });
+    const res = await uploadPicture(file, 'ports');
     const body = await res.json();
     if (!res.ok) {
       showPortError(body.message || 'Failed to upload image.');
@@ -5280,9 +5776,7 @@ async function uploadCabinCategoryImage(categoryId, input) {
   statusEl.className = 'admin-hint';
 
   try {
-    const formData = new FormData();
-    formData.append('image', file);
-    const uploadRes = await apiFetch(`${API}/uploads/cruise-hero-image`, { method: 'POST', body: formData });
+    const uploadRes = await uploadPicture(file, 'cabins');
     const uploadBody = await uploadRes.json();
     if (!uploadRes.ok) {
       showCruiseLineError(uploadBody.message || 'Failed to upload image.');
@@ -5573,6 +6067,7 @@ function setAuthToken(token) { localStorage.setItem(AUTH_TOKEN_KEY, token); }
 function clearAuthToken() { localStorage.removeItem(AUTH_TOKEN_KEY); }
 
 function showLogin(message) {
+  document.body.classList.add('logged-out');
   $('dashboardRoot').hidden = true;
   $('loginScreen').hidden = false;
   $('loginErrorBanner').hidden = !message;
@@ -5582,6 +6077,7 @@ function showLogin(message) {
 }
 
 function showDashboard() {
+  document.body.classList.remove('logged-out');
   $('loginScreen').hidden = true;
   $('dashboardRoot').hidden = false;
 }
@@ -5591,8 +6087,11 @@ function loadDashboard() {
   showDashboard();
   loadCruiseLines();
   loadCruises();
+  loadBackToBacks();
   loadPorts();
   loadShipsTab();
+  currentRoute = null;
+  applyRoute(true);   // the screen in the address (#/trips/cruises when there's none)
 }
 
 $('loginForm').addEventListener('submit', async (e) => {
