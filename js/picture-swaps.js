@@ -89,21 +89,51 @@
     box.appendChild(track);
     box.insertAdjacentHTML('beforeend', '<button type="button" class="ps-prev" aria-label="Previous picture">&#8249;</button><button type="button" class="ps-next" aria-label="Next picture">&#8250;</button>'
       + '<div class="ps-dots">' + Array.from({ length: n }, (_, k) => '<i' + (k ? '' : ' class="on"') + '></i>').join('') + '</div>');
-    const dots = box.querySelectorAll('.ps-dots i');
+    const dots = box.querySelectorAll('.ps-dots i'), prev = box.querySelector('.ps-prev'), next = box.querySelector('.ps-next');
     const at = () => Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
     const go = (k) => track.scrollTo({ left: Math.max(0, Math.min(n - 1, k)) * track.clientWidth, behavior: 'smooth' });
-    track.addEventListener('scroll', () => { const k = at(); dots.forEach((d, j) => d.classList.toggle('on', j === k)); }, { passive: true });
-    box.querySelector('.ps-prev').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); go(at() - 1); });
-    box.querySelector('.ps-next').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); go(at() + 1); });
+    const mark = () => { const k = at(); dots.forEach((d, j) => d.classList.toggle('on', j === k)); prev.hidden = k <= 0; next.hidden = k >= n - 1; };
+    track.addEventListener('scroll', mark, { passive: true });
+    mark();
+    prev.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); go(at() - 1); });
+    next.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); go(at() + 1); });
+    // computers: drag with the mouse like a swipe (touch screens swipe natively), and the arrow keys when it's focused
+    track.tabIndex = 0; track.setAttribute('aria-label', 'Pictures of this day: drag, swipe or use the arrow keys');
+    track.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); go(at() + (e.key === 'ArrowRight' ? 1 : -1)); } });
+    track.addEventListener('dragstart', (e) => e.preventDefault());
+    let drag = null;
+    track.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      drag = { x: e.clientX, left: track.scrollLeft, start: at(), moved: false };
+      track.setPointerCapture(e.pointerId); track.classList.add('ps-drag');
+    });
+    track.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x; if (Math.abs(dx) > 4) drag.moved = true;
+      track.scrollLeft = drag.left - dx;
+    });
+    const endDrag = (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x, d = drag;
+      track.classList.remove('ps-drag');
+      go(Math.abs(dx) > track.clientWidth * 0.15 ? d.start + (dx < 0 ? 1 : -1) : d.start);   // a short drag snaps back
+      setTimeout(() => { if (drag === d) drag = null; }, 0);
+    };
+    track.addEventListener('pointerup', endDrag);
+    track.addEventListener('pointercancel', endDrag);
+    track.addEventListener('click', (e) => { if (drag && drag.moved) { e.preventDefault(); e.stopPropagation(); } }, true);   // a drag isn't a click
   }
   const carCss = document.createElement('style');
   carCss.textContent = '.ps-car{position:absolute;inset:0;overflow:hidden}'
     + '.ps-track{display:flex;width:100%;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}'
     + '.ps-track::-webkit-scrollbar{display:none}'
     + '.ps-track img{position:static !important;flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:start;display:block}'
-    + '.ps-prev,.ps-next{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,253,247,.88);color:#152230;font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center;opacity:0;transition:opacity .15s;box-shadow:0 2px 8px rgba(0,0,0,.25)}'
-    + '.ps-prev{left:8px}.ps-next{right:8px}.ps-car:hover .ps-prev,.ps-car:hover .ps-next,.ps-prev:focus-visible,.ps-next:focus-visible{opacity:1}'
+    + '.ps-prev,.ps-next{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,253,247,.88);color:#152230;font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center;opacity:.85;transition:opacity .15s;box-shadow:0 2px 8px rgba(0,0,0,.25);z-index:1}'
+    + '.ps-prev{left:8px}.ps-next{right:8px}.ps-prev:hover,.ps-next:hover,.ps-prev:focus-visible,.ps-next:focus-visible{opacity:1}'
+    + '.ps-prev[hidden],.ps-next[hidden]{display:none}'
     + '@media (hover:none){.ps-prev,.ps-next{display:none}}'
+    + '@media (hover:hover){.ps-track{cursor:grab}.ps-track.ps-drag{cursor:grabbing;scroll-snap-type:none}}'
+    + '.ps-track:focus-visible{outline:3px solid rgba(255,255,255,.9);outline-offset:-3px}'
     + '.ps-dots{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:6px;pointer-events:none}'
     + '.ps-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 0 2px rgba(0,0,0,.4)}.ps-dots i.on{background:#fff}';
   document.head.appendChild(carCss);
