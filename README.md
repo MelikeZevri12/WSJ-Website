@@ -14,7 +14,8 @@
 | Rounded card corners | `css/cards.css` |
 | Land trip booking: WeTravel UUIDs / booking links per trip and year (no UUID = waitlist) | `js/booking.js` |
 | Waitlist popup (land trips + Coming Soon idea cards) | `js/waitlist.js`, `css/waitlist.css` |
-| Coming Soon trips (which ones, names, photos) | admin → Website → Coming Soon Trips (no file to edit; drawn by `js/coming-soon.js`) |
+| Coming Soon trips (which ones, names, photos) | admin → Other → Waitlists (no file to edit; drawn by `js/coming-soon.js`) |
+| Land trip page pictures (change one without a deploy) | admin → Trips → Land Trips → Edit Page (picture editor `js/picture-editor.js`; the changes are applied by `js/picture-swaps.js`) |
 | Land trip "Current Roster" numbers (synced from the Notion "Rosters" pages through the API) | `js/land-roster.js` (the numbers in each page's data are only a backup) |
 | Booking form checks (country list, phone, email, names, dates of birth) | `js/form-check.js` |
 | Cruise + journey booking form steps (Book now / Pricing question, who's traveling, one step per passenger) | `js/booking-steps.js` (styles: `.bs-` in `css/trip-page.css`) |

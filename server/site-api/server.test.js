@@ -301,6 +301,28 @@ test('sandbox emails: only to the test addresses, marked [Sandbox], off without 
   } finally { await s.close(); await off.close(); }
 });
 
+test('admin picture uploads: staff only, saved under a new name, served with long caching, bad input refused', async () => {
+  const s = await start(null);
+  try {
+    const webp = 'data:image/webp;base64,' + Buffer.from('fake-webp-bytes').toString('base64');
+    assert.equal((await s.call('POST', '/pictures', { folder: 'cruises', data: webp }, null)).status, 401);
+    const up = await s.call('POST', '/pictures', { folder: 'cruises', data: webp, name: 'Mediterranean Coast.JPG' });
+    assert.equal(up.status, 201);
+    assert.match(up.body.url, /^\/site-api\/pictures\/cruises\/mediterranean-coast-[0-9a-f]{8}\.webp$/);
+    const again = await s.call('POST', '/pictures', { folder: 'cruises', data: webp, name: 'Mediterranean Coast.JPG' });
+    assert.notEqual(again.body.url, up.body.url);   // every upload gets its own name
+    const got = await fetch(s.base + up.body.url.replace('/site-api', ''));
+    assert.equal(got.status, 200); assert.equal(got.headers.get('content-type'), 'image/webp');
+    assert.match(got.headers.get('cache-control'), /max-age=31536000/);
+    assert.equal(Buffer.from(await got.arrayBuffer()).toString(), 'fake-webp-bytes');
+    for (const folder of ['ports', 'cabins', 'journeys', 'hosts']) assert.equal((await s.call('POST', '/pictures', { folder, data: webp })).status, 201);
+    assert.equal((await s.call('POST', '/pictures', { folder: 'secret', data: webp })).status, 400);
+    assert.equal((await s.call('POST', '/pictures', { folder: 'cruises', data: 'data:text/html;base64,PGh0bWw+' })).status, 400);
+    assert.equal((await fetch(`${s.base}/pictures/cruises/..%2F..%2Fsignups.json`)).status, 404);
+    assert.equal((await fetch(`${s.base}/pictures/cruises/nope-12345678.webp`)).status, 404);
+  } finally { await s.close(); }
+});
+
 test('Coming Soon trips: public list only shows switched-on ones, staff add/change them, photos and share pages', async () => {
   const s = await start(null, { seedDir: path.join(__dirname, 'seed') });
   try {
@@ -486,5 +508,34 @@ test('contact messages: the form saves partner/jobs/press/general, staff list, m
     assert.equal((await s.call('DELETE', `/messages/${jobs[0].id}`)).status, 200);
     assert.equal((await s.call('GET', '/messages')).body.length, 3);
     assert.equal((await s.call('DELETE', `/messages/${jobs[0].id}`)).status, 404);
+  } finally { await s.close(); }
+});
+
+test('picture swaps: anyone reads them, staff replace one trip\'s list, bad pictures refused, land-trips uploads', async () => {
+  const s = await start(null);
+  try {
+    assert.deepEqual((await s.call('GET', '/picture-swaps', null, null)).body, []);
+    const webp = 'data:image/webp;base64,' + Buffer.from('fake-webp-bytes').toString('base64');
+    const up = await s.call('POST', '/pictures', { folder: 'land-trips', data: webp, name: 'Camel ride.jpg' });
+    assert.equal(up.status, 201); assert.match(up.body.url, /^\/site-api\/pictures\/land-trips\/camel-ride-[0-9a-f]{8}\.webp$/);
+    assert.equal((await fetch(s.base + up.body.url.replace('/site-api', ''))).status, 200);
+    const list = [{ original: '/images/land-trips/morocco.webp', url: up.body.url, header: true },
+      { original: '/images/land-trips/morocco/group-photo.webp', url: up.body.url }];
+    assert.equal((await s.call('PUT', '/picture-swaps/morocco', { swaps: list }, null)).status, 401);
+    assert.equal((await s.call('PUT', '/picture-swaps/morocco', { swaps: list })).status, 200);
+    await s.call('PUT', '/picture-swaps/galapagos', { swaps: [{ original: '/images/land-trips/galapagos.webp', url: up.body.url, header: true }] });
+    let all = (await s.call('GET', '/picture-swaps', null, null)).body;
+    assert.equal(all.length, 3);
+    assert.deepEqual(all.find((r) => r.original === '/images/land-trips/morocco.webp'), { trip: 'morocco', original: '/images/land-trips/morocco.webp', url: up.body.url, header: true });
+    // a new list replaces that trip's list only (a picture put back is left out)
+    await s.call('PUT', '/picture-swaps/morocco', { swaps: [list[1]] });
+    all = (await s.call('GET', '/picture-swaps', null, null)).body;
+    assert.deepEqual(all.map((r) => r.trip).sort(), ['galapagos', 'morocco']);
+    // refused: outside pictures, paths that climb out, unknown trips
+    for (const bad of [{ original: 'https://evil.example/x.jpg', url: up.body.url }, { original: '/images/../data/signups.webp', url: up.body.url },
+      { original: '/images/land-trips/morocco.webp', url: 'https://evil.example/x.jpg' }, { original: '/images/land-trips/morocco.webp', url: 'javascript:alert(1)' }])
+      assert.equal((await s.call('PUT', '/picture-swaps/morocco', { swaps: [bad] })).status, 400);
+    assert.equal((await s.call('PUT', '/picture-swaps/Bad%20Trip', { swaps: [] })).status, 400);
+    assert.equal((await s.call('PUT', '/picture-swaps/morocco', {})).status, 400);
   } finally { await s.close(); }
 });

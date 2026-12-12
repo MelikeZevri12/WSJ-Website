@@ -17,6 +17,10 @@
 // JWT_SECRET (read from ~/apps/site-api/.env, copied from the cruise API's .env
 // on the server). It never sees or stores the password.
 //
+//   POST   /site-api/pictures  { folder, data, name? } staff login: a picture uploaded in the admin (pictures.js) -> { url }
+//   GET    /site-api/pictures/:folder/:file           public: that picture (cached for a year; every upload gets a new name)
+//   GET    /site-api/picture-swaps                    public: the land trip pictures changed in the page picture editor (picture-swaps.js)
+//   PUT    /site-api/picture-swaps/:trip              staff login: { swaps: [{ original, url, header? }] } = that trip's whole list
 //   GET    /site-api/coming-soon                      public: the Coming Soon trips shown in the carousel (coming-soon.js)
 //   GET    /site-api/coming-soon?all=1                staff login: every Coming Soon trip, shown or not
 //   POST   /site-api/coming-soon                      staff login: add one { name, show, photoData?, shareData? }
@@ -62,6 +66,8 @@ const { renderBlackFridayEmail, saleTripsFor, SALE_TRIPS } = require('./bf-email
 const { sendMail, mailConfig } = require('./smtp');
 const { createPreview } = require('./preview');
 const CS = require('./coming-soon');
+const PIC = require('./pictures');
+const SWAP = require('./picture-swaps');
 
 const CATEGORIES = ['cruise', 'land_trip', 'port_excursion', 'austria_retreat'];
 const MAX_BODY = 200 * 1024;
@@ -227,6 +233,7 @@ function createServer({ dataDir, seedDir, secret, mail = mailConfig(), mailer = 
   const signups = createStore(dataDir, 'signups', null);
   const messages = createStore(dataDir, 'messages', null);
   const comingSoon = createStore(dataDir, 'coming-soon', seedDir && path.join(seedDir, 'coming-soon.json'));
+  const swaps = createStore(dataDir, 'picture-swaps', null);
   // sign-ups per visitor in the last hour (kept in memory only)
   const recent = new Map();
   const sandboxSent = new Map();   // sandbox emails per visitor in the last hour (memory only)
@@ -337,6 +344,34 @@ function createServer({ dataDir, seedDir, secret, mail = mailConfig(), mailer = 
         text: `${text || 'Open this email in an app that shows HTML.'}\n\n${note}`,
         html: `${html || `<pre style="font-family:inherit;white-space:pre-wrap">${text.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</pre>`}<p style="font-size:12px;color:#8a8370;margin-top:24px">${note}</p>` }));
       return send(res, 200, { ok: true, to });
+    }
+
+    // ---- Pictures uploaded in the admin (pictures.js): cruise/journey headers, host, port and cabin photos ----
+    if (p === '/site-api/pictures' && req.method === 'POST') {
+      if (!isStaff(req)) return send(res, 401, { message: 'Please log in again.' });
+      const { value, error } = PIC.validatePicture(await readBody(req, 4500 * 1024));
+      if (error) return send(res, 400, { message: error });
+      return send(res, 201, { url: await PIC.savePicture(dataDir, value) });
+    }
+    const pic = p.match(/^\/site-api\/pictures\/([a-z-]+)\/([^/]{1,100})$/);
+    if (pic && (req.method === 'GET' || req.method === 'HEAD')) {
+      const file = PIC.picturePath(dataDir, pic[1], pic[2]);
+      if (!file) return send(res, 404, { message: 'Picture not found.' });
+      res.writeHead(200, { 'Content-Type': PIC.TYPES[file.split('.').pop()], 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
+      return res.end(req.method === 'HEAD' ? undefined : await fsp.readFile(file));
+    }
+
+    // ---- Picture swaps (picture-swaps.js): land trip pictures changed in the page picture editor ----
+    if (p === '/site-api/picture-swaps' && req.method === 'GET') {
+      return send(res, 200, (await swaps.load()).map(SWAP.publicRow));
+    }
+    const swapTrip = p.match(/^\/site-api\/picture-swaps\/([^/]{1,80})$/);
+    if (swapTrip && req.method === 'PUT') {
+      if (!isStaff(req)) return send(res, 401, { message: 'Please log in again.' });
+      const { value, error } = SWAP.validateSwaps(swapTrip[1], await readBody(req));
+      if (error) return send(res, 400, { message: error });
+      await swaps.change((rows) => { const keep = rows.filter((r) => r.trip !== swapTrip[1]); rows.length = 0; rows.push(...keep, ...value); return true; });
+      return send(res, 200, value.map(SWAP.publicRow));
     }
 
     // ---- Coming Soon trips (coming-soon.js): public list, admin list + add/edit, photos, share-link pages ----

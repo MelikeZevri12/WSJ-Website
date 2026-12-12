@@ -27,6 +27,27 @@ Endpoints: `GET /site-api/health`, `GET /site-api/testimonials[?category=cruise|
 A testimonial: `{ id, name, fullText, shortVersion, category, featured, carousel, sortOrder, createdAt, updatedAt }`
 (`featured` = marked as one of the best in admin; shown first on the website; missing on older rows = not featured; `carousel` = picked for the website carousels with the admin Carousel switch, same rules).
 
+## Pictures uploaded in the admin (since 2026-12-08)
+
+Cruise + journey headers, host photos, port photos and cabin photos uploaded in the website admin are kept HERE now, not in the
+cruise API: `POST /site-api/pictures` `{ folder: cruises|journeys|ports|cabins|hosts, data: <data: URL>, name? }` (staff login; the
+admin shrinks each photo to max 1600px wide WebP first) saves `data/pictures/<folder>/<name>-<8 hex>.<ext>` and answers `{ url }`;
+`GET /site-api/pictures/<folder>/<file>` serves it (cached for a year: every upload gets a new name). Code: `pictures.js`.
+The older pictures were copied into the website itself (`frontend/images/library/`). See backend/CLAUDE.md "Moving pictures off the API".
+These files exist only on the VPS (`~/apps/site-api/data/pictures/`), like the Coming Soon photos: back them up with the data folder.
+
+## Land trip picture editor / picture swaps (since 2026-12-12)
+
+Admin → Trips → Land Trips → **Edit Page** opens the live trip page with `?edit=pictures`: every picture gets a Change
+button (js/picture-editor.js). A new photo is shrunk in the browser and uploaded to `POST /site-api/pictures` (folder
+`land-trips`); **Save** sends the trip's whole list to `PUT /site-api/picture-swaps/<trip>` (staff login). The list is kept in
+`data/picture-swaps.json` (rows `{ trip, original, url, header, changedAt }`, backup per change) and read by every page from
+`GET /site-api/picture-swaps` (js/picture-swaps.js): on that trip's page the picture `original` is shown as `url`; a header
+swap (`header: true`) also changes the trip's cards everywhere. The page files themselves never change, so a deploy can't undo it.
+Undo one: in the editor click Undo on that picture, then Save. Undo everything for a trip (VPS): remove that trip's rows
+from `~/apps/site-api/data/picture-swaps.json`, then `sudo systemctl restart site-api`.
+Not changed by a swap: the 1200x630 sharing picture (images/share, made by tools/seo-pages.js) and the Black Friday email pictures.
+
 ## Coming Soon trips (since 2026-11-29)
 
 The trip ideas in the website's "Coming Soon" carousel (Home / About / Contact / Stay Updated, drawn by `js/coming-soon.js`),
@@ -127,7 +148,7 @@ Both `curl` lines should print `{"ok":true}`.
 
 ## Updating the server code later
 
-PC: `scp server\site-api\server.js server\site-api\coming-soon.js server\site-api\preview.js server\site-api\bf-email.js server\site-api\smtp.js server\site-api\smtp-check.js melike@178.105.202.222:~/apps/site-api/`
+PC: `scp server\site-api\server.js server\site-api\coming-soon.js server\site-api\pictures.js server\site-api\picture-swaps.js server\site-api\preview.js server\site-api\bf-email.js server\site-api\smtp.js server\site-api\smtp-check.js melike@178.105.202.222:~/apps/site-api/`
 (+ `scp server\site-api\seed\coming-soon.json melike@178.105.202.222:~/apps/site-api/seed/` the first time)
 VPS: `sudo systemctl restart site-api && sudo systemctl status site-api --no-pager`
 

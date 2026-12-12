@@ -56,6 +56,7 @@
 </style>
 <link rel="stylesheet" href="/css/hero.css?v=20261012">
 <link rel="stylesheet" href="/css/cards.css?v=20261012">
+<script src="/js/picture-swaps.js" data-land-trip></script>
 </head>
 <body data-trip="new-zealand">
 <!-- GLOBAL NAV -->
@@ -615,9 +616,10 @@ const ITINERARIES = {
 let ITINERARY = ITINERARIES['2027'];
 const ITINERARY_SOURCE = null;   // NZ: each departure has its own route (see ITINERARIES)
 
-// status: 'open' | 'few' | 'soldout' | 'past'   (past departures never show in the switch)
+// status: 'open' | 'few' | 'soldout' | 'completed' | 'past'   (past departures never show in the switch; a completed one does,
+// labelled "Completed", but is never the default and its buttons lead to the next departure)
 const DEPARTURES = [
-  {start:'2026-10-16', end:'2026-11-03', price:4717, status:'soldout', route:'Christchurch → Auckland', itinNote:'The 2026 trip runs south to north, starting in Christchurch and ending in Auckland.',
+  {start:'2026-10-16', end:'2026-11-03', price:4717, status:'completed', route:'Christchurch → Auckland', itinNote:'The 2026 trip runs south to north, starting in Christchurch and ending in Auckland.',
    beforeAfter:'The New Zealand trip will end in <strong>Auckland</strong>.<br><br>You can also add additional stays in Auckland if you request.'},
   {start:'2027-10-19', end:'2027-11-07', price:4997, status:'open', route:'Auckland → Christchurch', itinNote:'In 2027 the trip runs north to south, from Auckland to Christchurch. All activities in this itinerary are optional and not included in the price. They’re here to give you an idea of what the trip can look like. We’ll add their prices once we have them.',
    addon:{title:'Sail to New Zealand instead of flying', chip:'Sail to New Zealand on a Transpacific cruise',
@@ -637,12 +639,14 @@ const range = dep => { const s = D(dep.start), e = D(dep.end);
 const monthYear = dep => `${MONTH[D(dep.start).getMonth()]} ${D(dep.start).getFullYear()}`;
 const money = n => TRIP.policy.currency + n.toLocaleString('en-US');
 const today = new Date(); today.setHours(0,0,0,0);
-const STATUS = {open:'Spots open', few:'Few spots left', soldout:'Sold Out'};
+const STATUS = {open:'Spots open', few:'Few spots left', soldout:'Sold Out', completed:'Completed'};
 
 // Roster shows once this many families have booked a departure (cruise pages use 5; land groups are smaller)
 const ROSTER_MIN_FAMILIES = 3;
 const BOOKABLE = DEPARTURES.filter(d => d.status !== 'past');
-let selIdx = DEPARTURES.indexOf(BOOKABLE.find(d => d.status !== 'soldout') || BOOKABLE[0]);
+let selIdx = DEPARTURES.indexOf(BOOKABLE.find(d => d.status !== 'soldout' && d.status !== 'completed') || BOOKABLE.find(d => d.status !== 'completed') || BOOKABLE[0]);
+// the departure a completed one's buttons lead to: the next one that isn't completed
+const nextAfter = (i) => { const j = DEPARTURES.findIndex((x, k) => k > i && x.status !== 'completed' && x.status !== 'past'); return j >= 0 ? j : DEPARTURES.findIndex(x => x.status !== 'completed' && x.status !== 'past'); };
 let travelers = 2;
 const dep = () => DEPARTURES[selIdx];
 
@@ -768,7 +772,8 @@ function renderDeparture(){
     '<p>Every Avenue Travel, LLC is registered with the State of Florida as a Seller of Travel. Registration No. ST45213.</p>';
 
   document.getElementById('joinText').textContent = `Book your spot on the ${range(d)} departure. ${addDays(D(d.start), -TRIP.policy.finalPaymentDays) <= today ? 'Full payment is due at the time of booking.' : 'Pay the deposit to get started; your spots are secured once the trip is paid in full.'}`;
-  document.querySelectorAll('.book-btn').forEach(b => b.textContent = d.status === 'soldout' ? 'Join the Waitlist' : 'Book Your Spot');
+  const next = d.status === 'completed' ? DEPARTURES[nextAfter(selIdx)] : null;
+  document.querySelectorAll('.book-btn').forEach(b => b.textContent = next ? `See ${D(next.start).getFullYear()} Dates` : d.status === 'soldout' ? 'Join the Waitlist' : 'Book Your Spot');
   syncPickers();
   hideEmptySections();
 }
@@ -872,6 +877,16 @@ document.querySelectorAll('[data-open-picker]').forEach(a => a.addEventListener(
 
 renderStatic();
 renderDeparture();
+// a completed departure: "See 2027 Dates" switches to the next departure (capture, before js/booking.js)
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.book-btn');
+  if (!b || dep().status !== 'completed') return;
+  // stopImmediatePropagation: js/booking.js listens on document too (registered after this page script); and the switch
+  // waits a tick, so the button can't turn into "Book Your Spot" while this same click is still being handled
+  e.preventDefault(); e.stopImmediatePropagation();
+  const j = nextAfter(selIdx); if (j >= 0) setTimeout(() => choose(j), 0);
+  document.querySelector('.hp-field')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}, true);
 addEventListener('DOMContentLoaded', () => LandRoster.sync(DEPARTURES, renderDeparture));
 </script>
 <script src="/js/nav.js?v=20261013"></script>

@@ -1047,8 +1047,8 @@
     </div>
   </section>
 
-  <!-- TRIPS → LAND TRIPS → Land Trips: DESIGN ONLY for now (user 2026-12-12): names + Edit Page, not connected yet.
-       The trip pages are still edited in their own files (land-trips/*.html). Names come from js/trips.js. -->
+  <!-- TRIPS → LAND TRIPS → Land Trips: names (js/trips.js) + Edit Page = the live page in picture edit mode (since 2026-12-12).
+       "+ Add Land Trip" isn't connected yet; texts, dates and prices are still edited in land-trips/*.html. -->
   <section class="admin-tab-panel" id="tab-land" hidden>
     <div class="toolbar oneline">
       <input class="search" id="landSearchInput" type="search" placeholder="Search land trips" autocomplete="off">
@@ -1056,7 +1056,7 @@
       <button type="button" class="btn btn-primary d-only" data-not-yet>+ Add Land Trip</button>
     </div>
     <div class="admin-card ltlist" id="landTripList"></div>
-    <p class="admin-hint list-sum">Editing land trips here isn't connected yet. Their pages are still updated by hand.</p>
+    <p class="admin-hint list-sum">Edit Page opens the live trip page in a new tab with a Change button on every picture. Click Save there and the new pictures are on the website right away (no deploy). Texts, dates and prices are still changed in the page files.</p>
   </section>
 
   <!-- TRIPS → LAND TRIPS → Waitlist: families who signed up on a land trip page -->
@@ -4479,15 +4479,22 @@ function copyText(text, msg) {
 const COPY_SVG = '<svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
 const copyChip = (value, what = 'Email') => `<button type="button" class="copyem" data-copy="${escapeHtml(value)}" data-copy-what="${what}" title="Click to copy">${escapeHtml(value)}${COPY_SVG}</button>`;
 
-// ---- Land Trips list: DESIGN ONLY for now (user 2026-12-12). Names from js/trips.js; Edit Page isn't connected. ----
-function renderLandTrips() {
+// ---- Land Trips list (names from js/trips.js). Edit Page (since 2026-12-12) opens the live page in picture edit mode
+// (?edit=pictures: js/picture-swaps.js + js/picture-editor.js) in a new tab; "+ Add Land Trip" isn't connected yet. ----
+let landSwapRows = [];
+async function renderLandTrips(refetch = true) {
   const q = $('landSearchInput').value.trim().toLowerCase();
-  const trips = ((window.WSJ && WSJ.LAND_TRIPS) || []).map((t) => t.title.replace(/^\d+-day Worldschooling /, ''))
-    .sort((a, b) => a.localeCompare(b)).filter((n) => !q || n.toLowerCase().includes(q));
-  $('landTripList').innerHTML = trips.map((n) => `<div class="ltrow"><span class="ltn">${escapeHtml(n)}</span><button type="button" class="btn btn-outline btn-sm" data-not-yet>Edit Page</button></div>`).join('')
+  const trips = ((window.WSJ && WSJ.LAND_TRIPS) || []).map((t) => ({ slug: t.slug, name: t.title.replace(/^\d+-day Worldschooling /, '') }))
+    .sort((a, b) => a.name.localeCompare(b.name)).filter((t) => !q || t.name.toLowerCase().includes(q));
+  const changed = (slug) => landSwapRows.filter((r) => r.trip === slug).length;
+  $('landTripList').innerHTML = trips.map((t) => `<div class="ltrow"><span class="ltn">${escapeHtml(t.name)}${changed(t.slug) ? ` <span class="pill paid" title="Pictures changed with Edit Page">${changed(t.slug)} picture${changed(t.slug) > 1 ? 's' : ''} changed</span>` : ''}</span>
+    <a class="btn btn-outline btn-sm" href="/land-trips/${encodeURIComponent(t.slug)}.html?edit=pictures" target="_blank" rel="noopener" title="Opens the live page with a Change button on every picture">Edit Page</a></div>`).join('')
     || '<div class="empty">No land trips match.</div>';
+  if (refetch) {
+    try { const res = await fetch(`${SITE_API}/picture-swaps`); if (res.ok) { landSwapRows = await res.json(); renderLandTrips(false); } } catch (e) { /* the counts are only a nice extra */ }
+  }
 }
-$('landSearchInput').addEventListener('input', renderLandTrips);
+$('landSearchInput').addEventListener('input', () => renderLandTrips(false));
 
 // ---- Messages (contact form): a 3-pane inbox ----
 // Saved by js/contact-form.js on the website server once the email has gone out. "Handled" is just a tick
